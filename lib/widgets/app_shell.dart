@@ -161,7 +161,7 @@ class _AnnounceMarqueeState extends State<_AnnounceMarquee>
     final label = switch (p.type) {
       PromoType.percent => 'diskon ${p.value}%',
       PromoType.nominal => 'potongan ${rupiah(p.value)}',
-      PromoType.ship => 'gratis ongkir',
+      PromoType.ongkir => 'gratis ongkir',
     };
     final min = p.minSpend > 0 ? ' (min. belanja ${rupiah(p.minSpend)})' : '';
     return 'Kode ${p.code}: $label$min';
@@ -169,9 +169,10 @@ class _AnnounceMarqueeState extends State<_AnnounceMarquee>
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final active = widget.promos
-        .where((p) => p.active && (p.expires.isEmpty || p.expires.compareTo(today) >= 0))
+        .where((p) => p.active && (p.expires == null || !p.expires!.isBefore(today)))
         .toList();
     final items = [
       widget.announce,
@@ -251,30 +252,70 @@ class _Footer extends ConsumerWidget {
         linkBtn(t, () => context.go('/info/$k')),
     ]);
 
+    Widget iconLinkBtn(IconData icon, String label, VoidCallback onTap) =>
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 20, color: context.cs.onSurface),
+                const SizedBox(width: 10),
+                Text(label,
+                    style: TextStyle(
+                        color: context.cs.onSurface,
+                        fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        );
+
+    Widget socialCircle(IconData icon, String tooltip, String url) => Tooltip(
+          message: tooltip,
+          child: InkWell(
+            onTap: () => launchUrl(Uri.parse(url),
+                mode: LaunchMode.externalApplication),
+            borderRadius: BorderRadius.circular(99),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.rs.line, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Icon(icon, size: 22, color: context.rs.purpleInk),
+            ),
+          ),
+        );
+
     final contactCol = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Kontak Kami', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
-      linkBtn('WhatsApp', () => openWhatsApp(s.wa, 'Halo Rupa Saku, saya mau tanya.')),
-      linkBtn('Email', () => launchUrl(Uri.parse('mailto:${s.email}'))),
+      iconLinkBtn(Icons.chat_bubble_outline, 'WhatsApp',
+          () => openWhatsApp(s.wa, 'Halo Rupa Saku, saya mau tanya.')),
+      iconLinkBtn(Icons.mail_outline, 'Email',
+          () => launchUrl(Uri.parse('mailto:${s.email}'))),
     ]);
 
     final socialCol = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Ikuti Kami', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
       Row(mainAxisSize: MainAxisSize.min, children: [
-        OutlinedButton(
-          onPressed: () => launchUrl(
-              Uri.parse('https://www.instagram.com/rupasaku_clay/'),
-              mode: LaunchMode.externalApplication),
-          child: const Text('Instagram'),
-        ),
-        const SizedBox(width: 8),
-        OutlinedButton(
-          onPressed: () => launchUrl(
-              Uri.parse('https://www.tiktok.com/@rupasaku_clay'),
-              mode: LaunchMode.externalApplication),
-          child: const Text('TikTok'),
-        ),
+        socialCircle(Icons.camera_alt_outlined, 'Instagram Rupa Saku Clay',
+            'https://www.instagram.com/rupasaku_clay/'),
+        const SizedBox(width: 12),
+        socialCircle(Icons.music_note_rounded, 'TikTok Rupa Saku Clay',
+            'https://www.tiktok.com/@rupasaku_clay'),
       ]),
     ]);
 

@@ -8,7 +8,7 @@ import '../theme.dart';
 
 /// Tinggi kartu dibuat tetap (mainAxisExtent di grid) supaya semua kartu
 /// sama rata, apa pun panjang teksnya. Bagian teks diberi ruang tetap.
-const double kProductCardHeight = 372;
+const double kProductCardHeight = 392;
 
 SliverGridDelegate productGridDelegate() =>
     const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -31,6 +31,10 @@ class ProductImage extends StatelessWidget {
       child: Icon(Icons.pets, size: 48, color: context.cs.primary.withValues(alpha: .5)),
     );
     if (url.isEmpty) return placeholder;
+    if (url.startsWith('assets/')) {
+      return Image.asset(url,
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder);
+    }
     return Image.network(url,
         fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder);
   }

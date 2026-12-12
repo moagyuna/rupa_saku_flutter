@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'screens/cart_screen.dart';
 import 'screens/catalog_screen.dart';
+import 'screens/custom_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/info_screen.dart';
 import 'screens/placeholder_screen.dart';
 import 'screens/product_detail_screen.dart';
+import 'screens/track_screen.dart';
 import 'widgets/app_shell.dart';
 
 final router = GoRouter(
@@ -24,12 +26,12 @@ final router = GoRouter(
               productId: s.pathParameters['id'] ?? ''),
         ),
         GoRoute(path: '/keranjang', builder: (_, __) => const CartScreen()),
+        GoRoute(path: '/custom', builder: (_, __) => const CustomScreen()),
         GoRoute(
-            path: '/custom',
-            builder: (_, __) => const PlaceholderScreen('Pesan Custom', 'vCustom()')),
-        GoRoute(
-            path: '/lacak',
-            builder: (_, __) => const PlaceholderScreen('Lacak Pesanan', 'vTrack()')),
+          path: '/lacak',
+          builder: (_, s) =>
+              TrackScreen(initialId: s.uri.queryParameters['id']),
+        ),
         GoRoute(
             path: '/info/:page',
             builder: (_, s) => InfoScreen(

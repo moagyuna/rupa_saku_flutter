@@ -1,0 +1,15 @@
+build/
+.dart_tool/
+.idea/
+.gradle/
+android/
+ios/
+windows/
+linux/
+macos/
+web/
+test/
+*.lock
+*.g.dart
+*.freezed.dart
+

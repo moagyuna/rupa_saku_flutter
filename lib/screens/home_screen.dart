@@ -137,9 +137,9 @@ class _HeroCollage extends StatelessWidget {
           width: width,
           height: height,
           decoration: BoxDecoration(
-            color: context.rs.surface,
+            color: context.cs.surface,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: context.rs.surface, width: 5),
+            border: Border.all(color: context.cs.surface, width: 5),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: .10),

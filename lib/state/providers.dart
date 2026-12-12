@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/seed.dart';
@@ -96,3 +97,123 @@ final cartTotalsProvider = Provider<CartTotals>((ref) {
     freeShipMin: ref.watch(settingsProvider).freeShipMin,
   );
 });
+
+// ---------------------------------------------------------------------------
+// PESANAN LOKAL (untuk Lacak Pesanan & Pesan Custom sebelum Firestore)
+// ---------------------------------------------------------------------------
+class OrderLogEntry {
+  const OrderLogEntry({required this.status, required this.loc, required this.at});
+  final String status, loc, at;
+}
+
+class LocalOrder {
+  const LocalOrder({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.phone,
+    required this.status,
+    required this.date,
+    required this.summary,
+    required this.total,
+    this.quote,
+    this.loc = '',
+    this.locAt = '',
+    this.dest = '',
+    this.eta = '',
+    this.log = const [],
+  });
+
+  final String id, kind, name, phone, status, date, summary, loc, locAt, dest, eta;
+  final int total;
+  final int? quote;
+  final List<OrderLogEntry> log;
+}
+
+String generateOrderId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  final rng = Random();
+  return 'RS-${List.generate(5, (_) => chars[rng.nextInt(chars.length)]).join()}';
+}
+
+const _seedOrders = <LocalOrder>[
+  LocalOrder(
+    id: 'RS-1001',
+    kind: 'katalog',
+    name: 'Anisa',
+    phone: '0812-1111-2222',
+    status: 'Baru',
+    date: '7 Des 2026',
+    summary: 'Strap HP Anabul ×2',
+    total: 38000,
+    dest: 'Banjarmasin, Kalimantan Selatan',
+    eta: '1-2 hari',
+  ),
+  LocalOrder(
+    id: 'RS-1002',
+    kind: 'katalog',
+    name: 'Dimas',
+    phone: '0813-3333-4444',
+    status: 'Dikerjakan',
+    date: '6 Des 2026',
+    summary: 'Anabul Bag Charm ×1, Little Fishies Strapphone ×1',
+    total: 46700,
+    dest: 'Banjarbaru, Kalimantan Selatan',
+    eta: '1-2 hari',
+    loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan',
+    locAt: '7 Des, 09.30',
+    log: [
+      OrderLogEntry(status: 'Baru', loc: 'Pesanan diterima Rupa Saku Clay', at: '6 Des, 10.15'),
+      OrderLogEntry(status: 'Dikonfirmasi', loc: 'Pesanan dikonfirmasi admin, menunggu dikerjakan', at: '6 Des, 11.00'),
+      OrderLogEntry(status: 'Dikerjakan', loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan', at: '7 Des, 09.30'),
+    ],
+  ),
+  LocalOrder(
+    id: 'RS-1003',
+    kind: 'katalog',
+    name: 'Putri',
+    phone: '0821-5555-6666',
+    status: 'Selesai',
+    date: '3 Des 2026',
+    summary: 'Ghibli Edition Strap ×2',
+    total: 65000,
+    dest: 'DKI Jakarta, Jakarta Selatan',
+    eta: '3-5 hari',
+    loc: 'Paket sampai di tujuan: DKI Jakarta, Jakarta Selatan',
+    locAt: '7 Des, 14.05',
+    log: [
+      OrderLogEntry(status: 'Baru', loc: 'Pesanan diterima Rupa Saku Clay', at: '3 Des, 08.40'),
+      OrderLogEntry(status: 'Dikonfirmasi', loc: 'Pesanan dikonfirmasi admin, menunggu dikerjakan', at: '3 Des, 09.10'),
+      OrderLogEntry(status: 'Dikerjakan', loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan', at: '4 Des, 13.00'),
+      OrderLogEntry(status: 'Dikirim', loc: 'Paket diserahkan ke kurir di Kalimantan Selatan', at: '5 Des, 10.20'),
+      OrderLogEntry(status: 'Dikirim', loc: 'Transit di Hub Banjarmasin', at: '5 Des, 18.45'),
+      OrderLogEntry(status: 'Selesai', loc: 'Paket sampai di tujuan: DKI Jakarta, Jakarta Selatan', at: '7 Des, 14.05'),
+    ],
+  ),
+  LocalOrder(
+    id: 'RS-1004',
+    kind: 'custom',
+    name: 'Rani',
+    phone: '0857-7777-8888',
+    status: 'Baru',
+    date: '7 Des 2026',
+    summary: 'Ganci: Chibi karakter OC saya, rambut biru, baju putih. Ukuran sekitar 5 cm.',
+    total: 0,
+    quote: null,
+  ),
+];
+
+class OrdersNotifier extends Notifier<List<LocalOrder>> {
+  @override
+  List<LocalOrder> build() => _seedOrders;
+
+  void add(LocalOrder order) => state = [...state, order];
+
+  LocalOrder? findById(String id) {
+    final q = id.trim().toUpperCase();
+    return state.where((o) => o.id.toUpperCase() == q).firstOrNull;
+  }
+}
+
+final ordersProvider =
+    NotifierProvider<OrdersNotifier, List<LocalOrder>>(OrdersNotifier.new);

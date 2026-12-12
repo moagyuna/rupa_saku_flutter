@@ -41,13 +41,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       );
     }
 
-    final out = p.type == ProductType.ready && p.stock <= 0;
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final out = p.outOfStock;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final pPromos = promos
         .where((x) =>
             x.active &&
-            (x.expires.isEmpty || x.expires.compareTo(today) >= 0) &&
-            x.badge.contains(p.id))
+            (x.expires == null || !x.expires!.isBefore(today)) &&
+            x.badgeProductIds.contains(p.id))
         .toList();
     final wide = isWide(context);
 
@@ -139,7 +140,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 ? null
                 : () {
                     for (var i = 0; i < _qty; i++) {
-                      ref.read(cartProvider.notifier).add(p.id);
+                      ref.read(cartProvider.notifier).add(p);
                     }
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('${p.name} ($_qty) masuk keranjang')),
@@ -186,7 +187,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final kind = switch (x.type) {
       PromoType.percent => 'Diskon ${x.value}%',
       PromoType.nominal => 'Potong ${rupiah(x.value)}',
-      PromoType.ship => 'Gratis ongkir',
+      PromoType.ongkir => 'Gratis ongkir',
     };
     final min = x.minSpend > 0 ? ' · min. ${rupiah(x.minSpend)}' : '';
     return '${x.code} · $kind$min';

@@ -2,13 +2,14 @@ import '../models/models.dart';
 
 /// Data contoh (sama dengan SEED di HTML). Nanti diganti Firestore.
 const seedProducts = <Product>[
-  Product(id: 'p1', name: 'Strap HP Anabul', cat: 'Phone Strap', type: ProductType.ready, price: 15000, stock: 24, desc: 'Phone strap clay bentuk anabul lucu. 100% homemade from scratch, ringan dan kuat.', sold: 2),
-  Product(id: 'p2', name: 'Little Fishies Strapphone', cat: 'Phone Strap', type: ProductType.ready, price: 18000, stock: 12, desc: 'Strap HP ikan-ikan kecil warna ceria, dibuat satu per satu.', sold: 1),
-  Product(id: 'p3', name: 'Cute Cat Phonestrap', cat: 'Phone Strap', type: ProductType.ready, price: 17000, stock: 9, desc: 'Kucing mungil untuk menemani HP kamu.'),
-  Product(id: 'p4', name: 'Ghibli Edition Strap', cat: 'Phone Strap', type: ProductType.ready, price: 20000, stock: 6, desc: 'Koleksi baru edisi Ghibli: karakter kecil yang hangat.', sold: 2),
-  Product(id: 'p5', name: 'Anabul Bag Charm', cat: 'Bag Charm', type: ProductType.ready, price: 25000, stock: 10, desc: 'Rangkaian anabul dan manik untuk gantungan tas.', sold: 1),
-  Product(id: 'p6', name: 'Hipper Kucing Merah', cat: 'Hippers', type: ProductType.custom, price: 30000, desc: 'Hipper kucing dengan detail merah. Dibuat sesuai pesanan.'),
-  Product(id: 'p7', name: 'Balon Anabul Charm', cat: 'Ganci', type: ProductType.custom, price: 22000, desc: 'Anabul putih membawa balon biru. Dibuat sesuai pesanan.'),
+  Product(id: 'p1', name: 'Strap HP Anabul', cat: 'Phone Strap', type: ProductType.ready, price: 15000, stock: 24, imageUrl: 'assets/images/strap_anabul.jpg', desc: 'Phone strap clay bentuk anabul lucu. 100% homemade from scratch, ringan dan kuat.', sold: 2),
+  Product(id: 'p2', name: 'Little Fishies Strapphone', cat: 'Phone Strap', type: ProductType.ready, price: 18000, stock: 12, imageUrl: 'assets/images/fishies.jpg', desc: 'Strap HP ikan-ikan kecil warna ceria, dibuat satu per satu.', sold: 1),
+  Product(id: 'p3', name: 'Cute Cat Phonestrap', cat: 'Phone Strap', type: ProductType.ready, price: 17000, stock: 9, imageUrl: 'assets/images/phonestrap.jpg', desc: 'Kucing mungil untuk menemani HP kamu.'),
+  Product(id: 'p4', name: 'Ghibli Edition Strap', cat: 'Phone Strap', type: ProductType.ready, price: 20000, stock: 6, imageUrl: 'assets/images/ghibli.jpg', desc: 'Koleksi baru edisi Ghibli: karakter kecil yang hangat.', sold: 2),
+  Product(id: 'p5', name: 'Anabul Bag Charm', cat: 'Bag Charm', type: ProductType.ready, price: 25000, stock: 10, imageUrl: 'assets/images/bagcharm.jpg', desc: 'Rangkaian anabul dan manik untuk gantungan tas.', sold: 1),
+  Product(id: 'p6', name: 'Hipper Kucing Merah', cat: 'Hippers', type: ProductType.custom, price: 30000, imageUrl: 'assets/images/kucing_merah.jpg', desc: 'Hipper kucing dengan detail merah. Dibuat sesuai pesanan.'),
+  Product(id: 'p7', name: 'Balon Anabul Charm', cat: 'Ganci', type: ProductType.custom, price: 22000, imageUrl: 'assets/images/anabul_balon.jpg', desc: 'Anabul putih membawa balon biru. Dibuat sesuai pesanan.'),
+  Product(id: 'p8', name: 'Chibi Hero Charm', cat: 'Ganci', type: ProductType.custom, price: 35000, imageUrl: 'assets/images/himmel_hero.jpg', desc: 'Karakter chibi favoritmu jadi ganci. Kirim referensi lewat WhatsApp.'),
 ];
 
 const seedPromos = <Promo>[
