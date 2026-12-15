@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final products = ref.watch(productsProvider);
+    final displayImages = ref.watch(displayImagesProvider);
     final best = (products.where((p) => p.sold > 0).toList()
           ..sort((a, b) => b.sold.compareTo(a.sold)))
         .take(4)
@@ -82,7 +85,9 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     Expanded(flex: 6, child: heroText),
                     const SizedBox(width: 28),
-                    Expanded(flex: 5, child: _HeroCollage(products: products)),
+                    Expanded(
+                        flex: 5,
+                        child: _HeroCollage(displayImages: displayImages)),
                   ],
                 )
               : Column(
@@ -90,7 +95,8 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     heroText,
                     const SizedBox(height: 24),
-                    Center(child: _HeroCollage(products: products)),
+                    Center(
+                        child: _HeroCollage(displayImages: displayImages)),
                   ],
                 ),
         ),
@@ -120,9 +126,8 @@ class HomeScreen extends ConsumerWidget {
                     title: cat.$1,
                     subtitle: cat.$2,
                     color: cat.$3,
-                    product:
-                        products.where((p) => p.cat == cat.$1).firstOrNull,
-                    customBytes: ref.watch(displayImagesProvider)['cat$i'],
+                    imageAsset: displayImageAssets['cat$i']!,
+                    customBytes: displayImages['cat$i'],
                     onTap: () => context
                         .go('/katalog?cat=${Uri.encodeComponent(cat.$1)}'),
                   );
@@ -181,7 +186,7 @@ class _CategoryCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.color,
-    required this.product,
+    required this.imageAsset,
     this.customBytes,
     required this.onTap,
   });
@@ -189,8 +194,8 @@ class _CategoryCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color color;
-  final dynamic product;
-  final dynamic customBytes;
+  final String imageAsset;
+  final Uint8List? customBytes;
   final VoidCallback onTap;
 
   @override
@@ -215,12 +220,16 @@ class _CategoryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       child: customBytes != null
                           ? Image.memory(customBytes!, fit: BoxFit.cover)
-                          : product != null
-                              ? ProductImage(product)
-                              : Icon(Icons.pets,
-                                  size: 40,
-                                  color: const Color(0xFF2B2350)
-                                      .withValues(alpha: 0.25)),
+                          : Image.asset(
+                              imageAsset,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                Icons.pets,
+                                size: 40,
+                                color: const Color(0xFF2B2350)
+                                    .withValues(alpha: 0.25),
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -258,13 +267,13 @@ class _CategoryCard extends StatelessWidget {
 }
 
 class _HeroCollage extends StatelessWidget {
-  const _HeroCollage({required this.products});
-  final List products;
+  const _HeroCollage({required this.displayImages});
+  final Map<String, Uint8List> displayImages;
 
   @override
   Widget build(BuildContext context) {
-    Widget frame(int index, double angle, double width, double height) {
-      final p = index < products.length ? products[index] : null;
+    Widget frame(String key, double angle, double width, double height) {
+      final bytes = displayImages[key];
       return Transform.rotate(
         angle: angle,
         child: Container(
@@ -283,11 +292,15 @@ class _HeroCollage extends StatelessWidget {
             ],
           ),
           clipBehavior: Clip.antiAlias,
-          child: p != null
-              ? ProductImage(p)
-              : Container(
-                  color: context.rs.surface2,
-                  child: Icon(Icons.pets, size: 40, color: context.cs.primary),
+          child: bytes != null
+              ? Image.memory(bytes, fit: BoxFit.cover)
+              : Image.asset(
+                  displayImageAssets[key]!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: context.rs.surface2,
+                    child: Icon(Icons.pets, size: 40, color: context.cs.primary),
+                  ),
                 ),
         ),
       );
@@ -296,9 +309,11 @@ class _HeroCollage extends StatelessWidget {
     return SizedBox(
       height: 320,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(left: 0, top: 20, child: frame(0, -0.10, 150, 200)),
-        Positioned(left: 130, top: 0, child: frame(1, 0.07, 170, 225)),
-        Positioned(left: 70, top: 150, child: frame(2, -0.03, 150, 150)),
+        Positioned(left: 0, top: 20, child: frame('hero1', -0.10, 150, 200)),
+        Positioned(
+            left: 130, top: 0, child: frame('hero2', 0.07, 170, 225)),
+        Positioned(
+            left: 70, top: 150, child: frame('hero3', -0.03, 150, 150)),
       ]),
     );
   }

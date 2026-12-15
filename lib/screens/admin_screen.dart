@@ -2,9 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../data/seed.dart';
 import '../logic/pricing.dart';
 import '../models/models.dart';
+import '../state/display_image_storage.dart';
 import '../state/providers.dart';
 import '../theme.dart';
 import '../widgets/app_shell.dart' show WhatsAppIcon;
@@ -43,6 +45,11 @@ int? _parseDigits(String s) {
   return d.isEmpty ? null : int.tryParse(d);
 }
 
+String _orderTotalLabel(LocalOrder order) =>
+    order.kind == 'custom' && order.total == 0
+        ? 'Belum dihargai'
+        : rupiah(order.total);
+
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
@@ -56,17 +63,17 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
-    final activeOrders = orders
-        .where((o) => o.status != 'Selesai' && o.status != 'Batal')
-        .length;
+    final displayImages = ref.watch(displayImagesProvider);
+    final pendingOrders = orders.where((o) => o.status == 'Baru').length;
     final newCustom = orders
-        .where((o) => o.kind == 'custom' && (o.total == null || o.status == 'Baru'))
+        .where(
+            (o) => o.kind == 'custom' && (o.total == 0 || o.status == 'Baru'))
         .length;
     final wide = MediaQuery.sizeOf(context).width >= 820;
 
     final menuItems = [
       (Icons.dashboard_outlined, 'Dashboard', 0),
-      (Icons.receipt_long_outlined, 'Pesanan', activeOrders),
+      (Icons.receipt_long_outlined, 'Pesanan', pendingOrders),
       (Icons.brush_outlined, 'Custom Request', newCustom),
       (Icons.inventory_2_outlined, 'Produk', 0),
       (Icons.confirmation_number_outlined, 'Kode Promo', 0),
@@ -83,12 +90,19 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
                 child: Row(
                   children: [
-                    Image.asset(
-                      'assets/images/logo.png',
-                      width: 34,
-                      height: 34,
-                      fit: BoxFit.contain,
-                    ),
+                    displayImages['logo'] != null
+                        ? Image.memory(
+                            displayImages['logo']!,
+                            width: 34,
+                            height: 34,
+                            fit: BoxFit.contain,
+                          )
+                        : Image.asset(
+                            displayImageAssets['logo']!,
+                            width: 34,
+                            height: 34,
+                            fit: BoxFit.contain,
+                          ),
                     const SizedBox(width: 10),
                     Text('Admin',
                         style: Theme.of(context)
@@ -110,10 +124,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14)),
                           selected: _tab == i,
-                          selectedTileColor: Theme.of(context).brightness ==
-                                  Brightness.dark
-                              ? context.rs.purpleSoft
-                              : const Color(0xFFF0EBFA),
+                          selectedTileColor:
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? context.rs.purpleSoft
+                                  : const Color(0xFFF0EBFA),
                           leading: Icon(
                             menuItems[i].$1,
                             color: _tab == i
@@ -198,7 +212,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             child: Align(
               alignment: Alignment.topLeft,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.fromLTRB(20, _tab == 1 ? 32 : 20, 20, 20),
                 child: body,
               ),
             ),
@@ -232,8 +246,18 @@ class _DashboardTab extends ConsumerWidget {
         products.where((p) => p.isReady && (p.stock ?? 0) <= 5).length;
 
     final stats = [
-      ('Pesanan baru', '$newCount', context.rs.purpleSoft, context.rs.purpleInk),
-      ('Sedang diproses', '$procCount', context.rs.mintSoft, context.rs.greenInk),
+      (
+        'Pesanan baru',
+        '$newCount',
+        context.rs.purpleSoft,
+        context.rs.purpleInk
+      ),
+      (
+        'Sedang diproses',
+        '$procCount',
+        context.rs.mintSoft,
+        context.rs.greenInk
+      ),
       (
         'Nilai pesanan (tidak batal)',
         rupiah(totalVal),
@@ -250,7 +274,8 @@ class _DashboardTab extends ConsumerWidget {
 
     final best = List.of(products)..sort((a, b) => b.sold.compareTo(a.sold));
     final top4 = best.take(4).toList();
-    final maxSold = top4.isEmpty ? 1 : (top4.first.sold == 0 ? 1 : top4.first.sold);
+    final maxSold =
+        top4.isEmpty ? 1 : (top4.first.sold == 0 ? 1 : top4.first.sold);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +342,8 @@ class _DashboardTab extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       title: Row(children: [
                         Text(o.id,
-                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w800)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(o.name, overflow: TextOverflow.ellipsis),
@@ -337,8 +363,7 @@ class _DashboardTab extends ConsumerWidget {
                                     color: context.rs.purpleInk)),
                           ),
                       ]),
-                      subtitle: Text(
-                          o.total == null ? 'Belum dihargai' : rupiah(o.total!)),
+                      subtitle: Text(_orderTotalLabel(o)),
                       trailing: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
@@ -474,10 +499,9 @@ class _DashboardTab extends ConsumerWidget {
               ],
             );
           }
-          return Column(children: [recent, const SizedBox(height: 16), rightCol]);
+          return Column(
+              children: [recent, const SizedBox(height: 16), rightCol]);
         }),
-          ),
-        ),
       ],
     );
   }
@@ -496,28 +520,33 @@ class _OrdersTab extends ConsumerStatefulWidget {
 class _OrdersTabState extends ConsumerState<_OrdersTab> {
   String _filter = 'Semua';
 
+  void _updateOrderStatus(LocalOrder order, String status) =>
+      ref.read(ordersProvider.notifier).updateStatus(order.id, status);
+
   @override
   Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
-    final filtered = _filter == 'Semua'
-        ? orders
-        : orders.where((o) => o.status == _filter).toList();
+    final filtered = orders
+        .where((o) => _filter == 'Semua' || o.status == _filter)
+        .toList()
+      ..sort((a, b) => b.id.compareTo(a.id));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Text('Pesanan',
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall
-                ?.copyWith(fontSize: 24, fontWeight: FontWeight.w700)),
+            style: GoogleFonts.fredoka(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: context.cs.onSurface,
+            )),
         const SizedBox(height: 4),
         Text(
           'Klik baris untuk detail. Stok berkurang saat status berubah dari Baru ke Dikonfirmasi, dan kembali bila dibatalkan.',
           style: TextStyle(fontSize: 13.5, color: context.rs.muted),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -535,7 +564,7 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                       borderRadius: BorderRadius.circular(99),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
+                            horizontal: 16, vertical: 9),
                         decoration: BoxDecoration(
                           color: active
                               ? const Color(0xFF9F7BDD)
@@ -549,8 +578,8 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                         ),
                         child: Text(
                           tab == 'Semua' ? 'Semua' : '$tab ($cnt)',
-                          style: TextStyle(
-                            fontSize: 13,
+                          style: GoogleFonts.nunito(
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: active ? Colors.white : context.cs.onSurface,
                           ),
@@ -563,8 +592,20 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        Card(
+        const SizedBox(height: 18),
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF231F36)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : context.rs.line,
+            ),
+          ),
+          padding: const EdgeInsets.all(20),
           child: LayoutBuilder(builder: (_, c) {
             if (c.maxWidth < 720) {
               return Column(
@@ -574,68 +615,98 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                       title: Text('${o.id} Â· ${o.name}',
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text(
-                          '${o.date} Â· ${o.summary}\n${o.total == null ? 'Belum dihargai' : rupiah(o.total!)}'),
+                          '${o.date} Â· ${o.summary}\n${_orderTotalLabel(o)}'),
                       isThreeLine: true,
                       trailing: DropdownButton<String>(
                         value: o.status,
                         underline: const SizedBox.shrink(),
                         items: [
                           for (final s in _statuses)
-                            DropdownMenuItem(value: s, child: Text(s))
+                            DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                s,
+                                style: GoogleFonts.nunito(fontSize: 13.5),
+                              ),
+                            )
                         ],
                         onChanged: (v) {
                           if (v == null) return;
-                          ref.read(ordersProvider.notifier).state = [
-                            for (final x in orders)
-                              x.id == o.id
-                                  ? LocalOrder(
-                                      id: x.id,
-                                      kind: x.kind,
-                                      name: x.name,
-                                      phone: x.phone,
-                                      status: v,
-                                      date: x.date,
-                                      summary: x.summary,
-                                      total: x.total,
-                                      dest: x.dest,
-                                      eta: x.eta,
-                                      loc: 'Status diperbarui ke $v',
-                                      locAt: 'Baru saja',
-                                      log: [
-                                        ...x.log,
-                                        OrderLogEntry(
-                                            status: v,
-                                            loc: 'Status diperbarui ke $v',
-                                            at: 'Baru saja')
-                                      ],
-                                    )
-                                  : x
-                          ];
+                          _updateOrderStatus(o, v);
                         },
                       ),
                     ),
                 ],
               );
             }
+            const columnFlex = [10, 13, 17, 28, 11, 11, 12];
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final cellStyle = GoogleFonts.nunito(
+              fontSize: 13.5,
+              color: context.cs.onSurface,
+            );
+            Widget tableRow(List<Widget> cells) => Row(
+                  children: [
+                    for (var i = 0; i < cells.length; i++)
+                      Expanded(
+                        flex: columnFlex[i],
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: i == cells.length - 1 ? 0 : 8,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: cells[i],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+            Widget divider() => Container(
+                  height: 1,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : context.rs.line,
+                );
+            final viewportWidth = MediaQuery.sizeOf(context).width;
+            final availableTableWidth =
+                viewportWidth - (viewportWidth >= 820 ? 311 : 80);
+            final tableWidth =
+                availableTableWidth > 1065 ? availableTableWidth : 1065.0;
+
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: c.maxWidth),
-                child: DataTable(
-                  columnSpacing: 16,
-                  columns: const [
-                    DataColumn(label: Text('NO.')),
-                    DataColumn(label: Text('TANGGAL')),
-                    DataColumn(label: Text('PELANGGAN')),
-                    DataColumn(label: Text('ISI')),
-                    DataColumn(label: Text('PROMO')),
-                    DataColumn(label: Text('TOTAL')),
-                    DataColumn(label: Text('STATUS')),
-                  ],
-                  rows: [
-                    for (final o in filtered)
-                      DataRow(
-                        onSelectChanged: (_) => showDialog(
+                constraints: BoxConstraints.tightFor(width: tableWidth),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 32,
+                      child: tableRow([
+                        for (final label in [
+                          'NO.',
+                          'TANGGAL',
+                          'PELANGGAN',
+                          'ISI',
+                          'PROMO',
+                          'TOTAL',
+                          'STATUS',
+                        ])
+                          Text(
+                            label,
+                            style: GoogleFonts.nunito(
+                              color: context.rs.muted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                      ]),
+                    ),
+                    divider(),
+                    for (final o in filtered) ...[
+                      InkWell(
+                        onTap: () => showDialog(
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title: Text('${o.id} Â· ${o.name}'),
@@ -649,8 +720,7 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                                 const SizedBox(height: 8),
                                 Text('Isi: ${o.summary}'),
                                 const SizedBox(height: 8),
-                                Text(
-                                    'Total: ${o.total == null ? 'Belum dihargai' : rupiah(o.total!)}',
+                                Text('Total: ${_orderTotalLabel(o)}',
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w700)),
                               ],
@@ -662,112 +732,159 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                             ],
                           ),
                         ),
-                        cells: [
-                        DataCell(Text(o.id,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w800))),
-                        DataCell(Text(o.date)),
-                        DataCell(Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(o.name,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
-                            Text(o.phone,
-                                style: TextStyle(
-                                    fontSize: 12, color: context.rs.muted)),
-                          ],
-                        )),
-                        DataCell(Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (o.kind == 'custom')
-                              Container(
-                                margin: const EdgeInsets.only(right: 6),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: context.rs.purpleSoft,
-                                  borderRadius: BorderRadius.circular(99),
+                        child: SizedBox(
+                          height: 58,
+                          child: tableRow([
+                            Text(
+                              o.id,
+                              style: cellStyle.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(o.date, style: cellStyle, softWrap: false),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  o.name,
+                                  style: cellStyle.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                                child: Text('Custom',
-                                    style: TextStyle(
+                                Text(
+                                  o.phone,
+                                  style: GoogleFonts.nunito(
+                                    fontSize: 11.5,
+                                    color: context.rs.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                if (o.kind == 'custom') ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: context.rs.purpleSoft,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      'Custom',
+                                      style: GoogleFonts.nunito(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: context.rs.purpleInk)),
-                              ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 180),
-                              child: Text(o.summary,
-                                  overflow: TextOverflow.ellipsis),
-                            ),
-                          ],
-                        )),
-                        const DataCell(Text('-')),
-                        DataCell(Text(
-                            o.total == null
-                                ? 'Belum dihargai'
-                                : rupiah(o.total!),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600))),
-                        DataCell(
-                          Container(
-                            height: 34,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                  color: const Color(0xFFD8D2EC), width: 1),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: DropdownButton<String>(
-                              value: o.status,
-                              underline: const SizedBox.shrink(),
-                              items: [
-                                for (final s in _statuses)
-                                  DropdownMenuItem(value: s, child: Text(s))
+                                        color: context.rs.purpleInk,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    o.kind == 'custom' &&
+                                            o.summary.contains(':')
+                                        ? o.summary.split(':').first.trim()
+                                        : o.summary,
+                                    style: cellStyle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
-                              onChanged: (v) {
-                                if (v == null) return;
-                                ref.read(ordersProvider.notifier).state = [
-                                  for (final x in orders)
-                                    x.id == o.id
-                                        ? LocalOrder(
-                                            id: x.id,
-                                            kind: x.kind,
-                                            name: x.name,
-                                            phone: x.phone,
-                                            status: v,
-                                            date: x.date,
-                                            summary: x.summary,
-                                            total: x.total,
-                                            dest: x.dest,
-                                            eta: x.eta,
-                                            loc: 'Status diperbarui ke $v',
-                                            locAt: 'Baru saja',
-                                            log: [
-                                              ...x.log,
-                                              OrderLogEntry(
-                                                  status: v,
-                                                  loc:
-                                                      'Status diperbarui ke $v',
-                                                  at: 'Baru saja')
-                                            ],
-                                          )
-                                        : x
-                                ];
-                              },
                             ),
-                          ),
+                            o.promoCode?.trim().isNotEmpty == true
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: context.rs.purpleSoft,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      o.promoCode!.trim(),
+                                      style: GoogleFonts.nunito(
+                                        color: context.rs.purpleInk,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  )
+                                : Text('-', style: cellStyle),
+                            Text(
+                              _orderTotalLabel(o),
+                              style: cellStyle.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Container(
+                              width: 125,
+                              height: 34,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF2B2642)
+                                    : Colors.white,
+                                border: Border.all(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.15)
+                                      : context.rs.line,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: DropdownButton<String>(
+                                value: o.status,
+                                isExpanded: true,
+                                isDense: true,
+                                iconSize: 16,
+                                dropdownColor: isDark
+                                    ? const Color(0xFF2B2642)
+                                    : Colors.white,
+                                style: GoogleFonts.nunito(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.cs.onSurface,
+                                ),
+                                underline: const SizedBox.shrink(),
+                                items: [
+                                  for (final s in _statuses)
+                                    DropdownMenuItem(
+                                      value: s,
+                                      child: Text(
+                                        s,
+                                        style: GoogleFonts.nunito(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    _updateOrderStatus(o, v);
+                                  }
+                                },
+                              ),
+                            ),
+                          ]),
                         ),
-                      ]),
+                      ),
+                      divider(),
+                    ],
                   ],
                 ),
               ),
             );
           }),
-        ),
-          ),
         ),
       ],
     );
@@ -829,17 +946,26 @@ class _CustomTabState extends ConsumerState<_CustomTab> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Image.asset(
-                          'assets/images/himmel.png',
+                        child: SizedBox(
                           width: 80,
                           height: 80,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 80,
-                            height: 80,
-                            color: context.rs.surface2,
-                            child: const Icon(Icons.image_outlined, size: 32),
-                          ),
+                          child: o.referenceImageBytes != null
+                              ? Image.memory(
+                                  o.referenceImageBytes!,
+                                  fit: BoxFit.cover,
+                                )
+                              : o.referenceImageAsset != null
+                                  ? Image.asset(
+                                      o.referenceImageAsset!,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      color: context.rs.surface2,
+                                      child: const Icon(
+                                        Icons.image_outlined,
+                                        size: 32,
+                                      ),
+                                    ),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -847,122 +973,132 @@ class _CustomTabState extends ConsumerState<_CustomTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('${o.id} Â· ${o.name}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                          Text('${o.date} Â· ${o.phone}',
-                              style: TextStyle(
-                                  fontSize: 12.5, color: context.rs.muted)),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(o.summary),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 190,
-                            child: TextField(
-                              controller: ctrl,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [_ThousandsFormatter()],
-                              decoration: const InputDecoration(
-                                labelText: 'Harga penawaran (Rp)',
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('${o.id} Â· ${o.name}',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800)),
+                                Text('${o.date} Â· ${o.phone}',
+                                    style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.rs.muted)),
+                              ],
                             ),
-                          ),
-                          FilledButton(
-                            onPressed: () {
-                              final price = _parseDigits(ctrl.text);
-                              if (price == null) return;
-                              ref.read(ordersProvider.notifier).state = [
-                                for (final x in orders)
-                                  x.id == o.id
-                                      ? LocalOrder(
-                                          id: x.id,
-                                          kind: x.kind,
-                                          name: x.name,
-                                          phone: x.phone,
-                                          status: x.status,
-                                          date: x.date,
-                                          summary: x.summary,
-                                          total: price,
-                                          dest: x.dest,
-                                          eta: x.eta,
-                                          loc: 'Harga penawaran: ${rupiah(price)}',
-                                          locAt: 'Baru saja',
-                                          log: x.log,
-                                        )
-                                      : x
-                              ];
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(
-                                        'Harga ${o.id} disimpan (${rupiah(price)})')),
-                              );
-                            },
-                            child: const Text('Simpan harga'),
-                          ),
-                          DropdownButton<String>(
-                            value: o.status,
-                            items: [
-                              for (final s in _statuses)
-                                DropdownMenuItem(value: s, child: Text(s))
-                            ],
-                            onChanged: (v) {
-                              if (v == null) return;
-                              ref.read(ordersProvider.notifier).state = [
-                                for (final x in orders)
-                                  x.id == o.id
-                                      ? LocalOrder(
-                                          id: x.id,
-                                          kind: x.kind,
-                                          name: x.name,
-                                          phone: x.phone,
-                                          status: v,
-                                          date: x.date,
-                                          summary: x.summary,
-                                          total: x.total,
-                                          dest: x.dest,
-                                          eta: x.eta,
-                                          loc: x.loc,
-                                          locAt: x.locAt,
-                                          log: x.log,
-                                        )
-                                      : x
-                              ];
-                            },
-                          ),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                                backgroundColor: context.rs.wa,
-                                foregroundColor: const Color(0xFF08331B)),
-                            onPressed: () => openWhatsApp(
-                              o.phone.replaceAll(RegExp(r'[^0-9]'), ''),
-                              'Halo ${o.name}, penawaran custom ${o.id}: ${ctrl.text.isNotEmpty ? rupiah(int.tryParse(ctrl.text) ?? 0) : ''}',
+                            const SizedBox(height: 6),
+                            Text(o.summary),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 190,
+                                  child: TextField(
+                                    controller: ctrl,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [_ThousandsFormatter()],
+                                    decoration: const InputDecoration(
+                                      labelText: 'Harga penawaran (Rp)',
+                                    ),
+                                  ),
+                                ),
+                                FilledButton(
+                                  onPressed: () {
+                                    final price = _parseDigits(ctrl.text);
+                                    if (price == null) return;
+                                    ref.read(ordersProvider.notifier).state = [
+                                      for (final x in orders)
+                                        x.id == o.id
+                                            ? LocalOrder(
+                                                id: x.id,
+                                                kind: x.kind,
+                                                name: x.name,
+                                                phone: x.phone,
+                                                status: x.status,
+                                                date: x.date,
+                                                summary: x.summary,
+                                                total: price,
+                                                dest: x.dest,
+                                                eta: x.eta,
+                                                loc:
+                                                    'Harga penawaran: ${rupiah(price)}',
+                                                locAt: 'Baru saja',
+                                                log: x.log,
+                                                referenceImageBytes:
+                                                    x.referenceImageBytes,
+                                                referenceImageAsset:
+                                                    x.referenceImageAsset,
+                                                promoCode: x.promoCode,
+                                              )
+                                            : x
+                                    ];
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(
+                                              'Harga ${o.id} disimpan (${rupiah(price)})')),
+                                    );
+                                  },
+                                  child: const Text('Simpan harga'),
+                                ),
+                                DropdownButton<String>(
+                                  value: o.status,
+                                  items: [
+                                    for (final s in _statuses)
+                                      DropdownMenuItem(value: s, child: Text(s))
+                                  ],
+                                  onChanged: (v) {
+                                    if (v == null) return;
+                                    ref.read(ordersProvider.notifier).state = [
+                                      for (final x in orders)
+                                        x.id == o.id
+                                            ? LocalOrder(
+                                                id: x.id,
+                                                kind: x.kind,
+                                                name: x.name,
+                                                phone: x.phone,
+                                                status: v,
+                                                date: x.date,
+                                                summary: x.summary,
+                                                total: x.total,
+                                                dest: x.dest,
+                                                eta: x.eta,
+                                                loc: x.loc,
+                                                locAt: x.locAt,
+                                                log: x.log,
+                                                referenceImageBytes:
+                                                    x.referenceImageBytes,
+                                                referenceImageAsset:
+                                                    x.referenceImageAsset,
+                                                promoCode: x.promoCode,
+                                              )
+                                            : x
+                                    ];
+                                  },
+                                ),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: context.rs.wa,
+                                      foregroundColor: const Color(0xFF08331B)),
+                                  onPressed: () => openWhatsApp(
+                                    o.phone.replaceAll(RegExp(r'[^0-9]'), ''),
+                                    'Halo ${o.name}, penawaran custom ${o.id}: ${ctrl.text.isNotEmpty ? rupiah(int.tryParse(ctrl.text) ?? 0) : ''}',
+                                  ),
+                                  icon: const WhatsAppIcon(size: 16),
+                                  label: const Text('WA pelanggan'),
+                                ),
+                              ],
                             ),
-                            icon: const WhatsAppIcon(size: 16),
-                            label: const Text('WA pelanggan'),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-        );
+              );
             }),
           ],
-          ),
-        ),
       ],
     );
   }
@@ -1034,26 +1170,26 @@ class _ProductsTab extends ConsumerWidget {
                       ];
                     },
                   ),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _openForm(context, ref, p),
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _openForm(context, ref, p),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFCE8EC),
+                      borderRadius: BorderRadius.circular(99),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFCE8EC),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: TextButton(
-                        onPressed: () {
-                          ref.read(allProductsProvider.notifier).state =
-                              products.where((x) => x.id != p.id).toList();
-                        },
-                        child: const Text('Hapus',
-                            style: TextStyle(
-                                color: Color(0xFFC93B5E),
-                                fontWeight: FontWeight.w700)),
-                      ),
+                    child: TextButton(
+                      onPressed: () {
+                        ref.read(allProductsProvider.notifier).state =
+                            products.where((x) => x.id != p.id).toList();
+                      },
+                      child: const Text('Hapus',
+                          style: TextStyle(
+                              color: Color(0xFFC93B5E),
+                              fontWeight: FontWeight.w700)),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -1066,10 +1202,8 @@ class _ProductsTab extends ConsumerWidget {
     final name = TextEditingController(text: existing?.name ?? '');
     final price = TextEditingController(
         text: existing?.price != null
-            ? existing!.price
-                .toString()
-                .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                    (m) => '${m[1]}.')
+            ? existing!.price.toString().replaceAllMapped(
+                RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')
             : '');
     final stock = TextEditingController(
         text: existing?.stock != null ? '${existing!.stock}' : '5');
@@ -1307,12 +1441,11 @@ class _PromosTab extends ConsumerWidget {
             child: ListTile(
               title: Text(p.code,
                   style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(
-                  '${switch (p.type) {
-                    PromoType.percent => '${p.value}% (Persen)',
-                    PromoType.nominal => '${rupiah(p.value)} (Potongan Rp)',
-                    PromoType.ongkir => 'Gratis Ongkir',
-                  }} Â· min. ${rupiah(p.minSpend)}'),
+              subtitle: Text('${switch (p.type) {
+                PromoType.percent => '${p.value}% (Persen)',
+                PromoType.nominal => '${rupiah(p.value)} (Potongan Rp)',
+                PromoType.ongkir => 'Gratis Ongkir',
+              }} Â· min. ${rupiah(p.minSpend)}'),
               trailing: Wrap(
                 spacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -1497,7 +1630,8 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
                       freeShipMin: v,
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Batas gratis ongkir disimpan')),
+                      const SnackBar(
+                          content: Text('Batas gratis ongkir disimpan')),
                     );
                   },
                   child: const Text('Simpan'),
@@ -1625,7 +1759,8 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
             TextField(
                 controller: cost,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Tarif dasar (Rp)')),
+                decoration:
+                    const InputDecoration(labelText: 'Tarif dasar (Rp)')),
             const SizedBox(height: 10),
             TextField(
                 controller: eta,
@@ -1775,6 +1910,8 @@ class _SettingsTabState extends ConsumerState<_SettingsTab> {
                             const StoreSettings();
                         ref.read(allProductsProvider.notifier).state =
                             List.of(seedProducts);
+                        persistDisplayImages(const {});
+                        ref.read(displayImagesProvider.notifier).state = {};
                         ref.read(promosProvider.notifier).state =
                             List.of(seedPromos);
                         ref.read(allZonesProvider.notifier).state =
@@ -1813,23 +1950,22 @@ class _SettingsTabState extends ConsumerState<_SettingsTab> {
                       ((c.maxWidth - (cols - 1) * 12) / cols).floorToDouble();
                   final imgs = ref.watch(displayImagesProvider);
                   const slots = [
-                    ('logo', 'Logo toko', 'Header, footer, dan menu admin',
-                        Color(0xFFE4FAF0), 'assets/images/logo.png'),
-                    ('hero1', 'Foto hero 1', 'Beranda, foto kiri',
-                        Color(0xFFEEE6FB), 'assets/images/gantung.png'),
-                    ('hero2', 'Foto hero 2', 'Beranda, foto besar',
-                        Color(0xFFD8E8FB), 'assets/images/himmel.png'),
-                    ('hero3', 'Foto hero 3', 'Beranda, foto bawah',
-                        Color(0xFFFFE3D3), 'assets/images/anabul_balon.png'),
-                    ('cat0', 'Kategori: Phone Strap',
-                        'Kartu kategori di beranda', Color(0xFFFFE3D3),
-                        'assets/images/gantung.png'),
-                    ('cat1', 'Kategori: Ganci', 'Kartu kategori di beranda',
-                        Color(0xFFBDF3DA), 'assets/images/himmel.png'),
-                    ('cat2', 'Kategori: Hippers', 'Kartu kategori di beranda',
-                        Color(0xFFEEE6FB), 'assets/images/anabul_balon.png'),
-                    ('cat3', 'Kategori: Bag Charm', 'Kartu kategori di beranda',
-                        Color(0xFFD8E8FB), 'assets/images/bagcharm.png'),
+                    ('logo', 'Logo toko', 'Header, footer, dan menu admin'),
+                    ('hero1', 'Foto hero 1', 'Beranda, foto kiri'),
+                    ('hero2', 'Foto hero 2', 'Beranda, foto besar'),
+                    ('hero3', 'Foto hero 3', 'Beranda, foto bawah'),
+                    (
+                      'cat0',
+                      'Kategori: Phone Strap',
+                      'Kartu kategori di beranda'
+                    ),
+                    ('cat1', 'Kategori: Ganci', 'Kartu kategori di beranda'),
+                    ('cat2', 'Kategori: Hippers', 'Kartu kategori di beranda'),
+                    (
+                      'cat3',
+                      'Kategori: Bag Charm',
+                      'Kartu kategori di beranda'
+                    ),
                   ];
                   return Wrap(
                     spacing: 12,
@@ -1841,39 +1977,39 @@ class _SettingsTabState extends ConsumerState<_SettingsTab> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: slot.$4,
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: context.rs.line),
+                              border:
+                                  Border.all(color: const Color(0xFFE2E8F0)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: imgs[slot.$1] != null
-                                          ? Image.memory(
-                                              imgs[slot.$1]!,
-                                              width: 44,
-                                              height: 44,
-                                              fit: BoxFit.cover,
-                                            )
-                                          : Image.asset(
-                                              slot.$5,
-                                              width: 44,
-                                              height: 44,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  Container(
-                                                width: 44,
-                                                height: 44,
-                                                color: Colors.white,
-                                                child: const Icon(
-                                                    Icons.image_outlined,
-                                                    color: Color(0xFF6B49B8)),
+                                    Container(
+                                      width: 52,
+                                      height: 52,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: Colors.white),
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: imgs[slot.$1] != null
+                                            ? Image.memory(
+                                                imgs[slot.$1]!,
+                                                width: 52,
+                                                height: 52,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Image.asset(
+                                                displayImageAssets[slot.$1]!,
+                                                width: 52,
+                                                height: 52,
+                                                fit: BoxFit.cover,
                                               ),
-                                            ),
+                                      ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
@@ -1906,15 +2042,24 @@ class _SettingsTabState extends ConsumerState<_SettingsTab> {
                                       );
                                       if (res != null &&
                                           res.files.single.bytes != null) {
-                                        ref
-                                            .read(
-                                                displayImagesProvider.notifier)
-                                            .state = {
+                                        final updatedImages = {
                                           ...imgs,
                                           slot.$1: res.files.single.bytes!,
                                         };
+                                        persistDisplayImages(updatedImages);
+                                        ref
+                                            .read(
+                                                displayImagesProvider.notifier)
+                                            .state = updatedImages;
                                       }
                                     },
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: const Color(0xFF6B49B8),
+                                      side: const BorderSide(
+                                          color: Color(0xFFD8B4FE)),
+                                      shape: const StadiumBorder(),
+                                    ),
                                     child: const Text('Ganti foto'),
                                   ),
                                 ),

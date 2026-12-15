@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../router.dart';
 import '../state/providers.dart';
 
@@ -23,13 +24,13 @@ class TopModeBar extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Rupa Saku Clay',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: GoogleFonts.fredoka(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14,
                   ),
                 ),
@@ -44,7 +45,9 @@ class TopModeBar extends ConsumerWidget {
                   icon: CustomPaint(
                     size: const Size(18, 18),
                     painter: _SymmetricalPawPainter(
-                      pawOn ? Colors.white : Colors.white.withValues(alpha: 0.45),
+                      pawOn
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.45),
                     ),
                   ),
                   onPressed: () =>
@@ -62,7 +65,9 @@ class TopModeBar extends ConsumerWidget {
                   iconSize: 18,
                   color: Colors.white,
                   icon: Icon(
-                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                    isDark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
                   ),
                   onPressed: () => ref.read(themeModeProvider.notifier).state =
                       isDark ? ThemeMode.light : ThemeMode.dark,

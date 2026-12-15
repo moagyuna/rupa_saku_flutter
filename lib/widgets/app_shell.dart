@@ -62,6 +62,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final settings = ref.watch(settingsProvider);
     final count = ref.watch(cartCountProvider);
     final loc = GoRouterState.of(context).uri.toString();
+    final pagePath = loc.split('?').first;
     final idx = _indexFor(loc);
     final wide = isWide(context);
 
@@ -102,7 +103,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                           )
                         else
                           Image.asset(
-                            'assets/images/logo.png',
+                            displayImageAssets['logo']!,
                             width: 34,
                             height: 34,
                             fit: BoxFit.contain,
@@ -162,7 +163,38 @@ class _AppShellState extends ConsumerState<AppShell> {
       body: SingleChildScrollView(
         controller: _scrollCtrl,
         child: Column(children: [
-          widget.child,
+          AnimatedSize(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  for (final previousChild in previousChildren)
+                    Positioned.fill(child: previousChild),
+                  if (currentChild != null) currentChild,
+                ],
+              ),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.02),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(pagePath),
+                child: widget.child,
+              ),
+            ),
+          ),
           _Footer(onNavigate: _scrollToTop),
         ]),
       ),
@@ -494,7 +526,7 @@ class _Footer extends ConsumerWidget {
               )
             else
               Image.asset(
-                'assets/images/logo.png',
+                displayImageAssets['logo']!,
                 width: 36,
                 height: 36,
                 fit: BoxFit.contain,

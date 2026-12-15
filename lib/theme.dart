@@ -94,6 +94,7 @@ ThemeData buildTheme(Brightness b) {
       .copyWith(
         displayLarge: GoogleFonts.fredoka(fontWeight: FontWeight.w600),
         displayMedium: GoogleFonts.fredoka(fontWeight: FontWeight.w600),
+        displaySmall: GoogleFonts.fredoka(fontWeight: FontWeight.w600),
         headlineLarge: GoogleFonts.fredoka(fontWeight: FontWeight.w600),
         headlineMedium: GoogleFonts.fredoka(fontWeight: FontWeight.w600),
         headlineSmall: GoogleFonts.fredoka(fontWeight: FontWeight.w600),
@@ -128,7 +129,7 @@ ThemeData buildTheme(Brightness b) {
       style: FilledButton.styleFrom(
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-        textStyle: GoogleFonts.fredoka(fontWeight: FontWeight.w500, fontSize: 15),
+        textStyle: GoogleFonts.nunito(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -138,7 +139,7 @@ ThemeData buildTheme(Brightness b) {
         side: BorderSide(
             width: 2,
             color: dark ? const Color(0xFF382F62) : const Color(0xFFE8E3F2)),
-        textStyle: GoogleFonts.fredoka(fontWeight: FontWeight.w500, fontSize: 15),
+        textStyle: GoogleFonts.nunito(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

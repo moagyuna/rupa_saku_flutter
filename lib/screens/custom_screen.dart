@@ -25,7 +25,7 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
 
   String _jenis = categories.first;
   String? _refFileName;
-  Uint8List? _refBytes;
+  Uint8List? _selectedImageBytes;
   LocalOrder? _submitted;
 
   @override
@@ -55,6 +55,7 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
       summary: '$_jenis: ${_detailCtrl.text.trim()}',
       total: 0,
       quote: null,
+      referenceImageBytes: _selectedImageBytes,
     );
     ref.read(ordersProvider.notifier).add(order);
     setState(() => _submitted = order);
@@ -75,7 +76,7 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
           setState(() {
             _submitted = null;
             _refFileName = null;
-            _refBytes = null;
+            _selectedImageBytes = null;
           });
         },
       );
@@ -162,7 +163,7 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                           if (f.bytes != null) {
                             setState(() {
                               _refFileName = f.name;
-                              _refBytes = f.bytes;
+                              _selectedImageBytes = f.bytes;
                             });
                           }
                         }
@@ -176,13 +177,13 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                             width: 2,
                           ),
                         ),
-                        child: _refBytes != null
+                        child: _selectedImageBytes != null
                             ? Row(
                                 children: [
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(12),
                                     child: Image.memory(
-                                      _refBytes!,
+                                      _selectedImageBytes!,
                                       width: 84,
                                       height: 84,
                                       fit: BoxFit.cover,
@@ -222,7 +223,7 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                                                   setState(() {
                                                     _refFileName =
                                                         res.files.first.name;
-                                                    _refBytes =
+                                                    _selectedImageBytes =
                                                         res.files.first.bytes;
                                                   });
                                                 }
@@ -238,7 +239,7 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                                               ),
                                               onPressed: () => setState(() {
                                                 _refFileName = null;
-                                                _refBytes = null;
+                                                _selectedImageBytes = null;
                                               }),
                                               icon: const Icon(
                                                   Icons.delete_outline,

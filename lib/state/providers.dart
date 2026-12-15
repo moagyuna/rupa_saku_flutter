@@ -5,13 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/seed.dart';
 import '../logic/pricing.dart';
 import '../models/models.dart';
+import 'display_image_storage.dart';
 
 // ---------------------------------------------------------------------------
 // DATA TOKO. Sekarang memakai data contoh (seed). Untuk Firestore, ganti
 // Provider ini menjadi StreamProvider yang membaca koleksi products, promos,
 // shipping, dan dokumen settings/main.
 // ---------------------------------------------------------------------------
-final settingsProvider = StateProvider<StoreSettings>((_) => const StoreSettings());
+final settingsProvider =
+    StateProvider<StoreSettings>((_) => const StoreSettings());
 
 final allProductsProvider =
     StateProvider<List<Product>>((_) => List.of(seedProducts));
@@ -35,8 +37,19 @@ Product? productById(List<Product> all, String id) =>
 // ---------------------------------------------------------------------------
 final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
 final pawTrailProvider = StateProvider<bool>((_) => true);
-final displayImagesProvider =
-    StateProvider<Map<String, Uint8List>>((_) => const {});
+const displayImageAssets = <String, String>{
+  'logo': 'assets/images/logo.png',
+  'hero1': 'assets/images/strap_anabul.jpg',
+  'hero2': 'assets/images/ghibli.jpg',
+  'hero3': 'assets/images/himmel_hero.jpg',
+  'cat0': 'assets/images/strap_anabul.jpg',
+  'cat1': 'assets/images/himmel_hero.jpg',
+  'cat2': 'assets/images/kucing_merah.jpg',
+  'cat3': 'assets/images/bagcharm.jpg',
+};
+final displayImagesProvider = StateProvider<Map<String, Uint8List>>(
+  (_) => loadDisplayImages(),
+);
 
 // ---------------------------------------------------------------------------
 // KERANJANG
@@ -112,7 +125,8 @@ final cartTotalsProvider = Provider<CartTotals>((ref) {
 // PESANAN LOKAL (untuk Lacak Pesanan & Pesan Custom sebelum Firestore)
 // ---------------------------------------------------------------------------
 class OrderLogEntry {
-  const OrderLogEntry({required this.status, required this.loc, required this.at});
+  const OrderLogEntry(
+      {required this.status, required this.loc, required this.at});
   final String status, loc, at;
 }
 
@@ -132,12 +146,28 @@ class LocalOrder {
     this.dest = '',
     this.eta = '',
     this.log = const [],
+    this.referenceImageBytes,
+    this.referenceImageAsset,
+    this.promoCode,
   });
 
-  final String id, kind, name, phone, status, date, summary, loc, locAt, dest, eta;
+  final String id,
+      kind,
+      name,
+      phone,
+      status,
+      date,
+      summary,
+      loc,
+      locAt,
+      dest,
+      eta;
   final int total;
   final int? quote;
   final List<OrderLogEntry> log;
+  final Uint8List? referenceImageBytes;
+  final String? referenceImageAsset;
+  final String? promoCode;
 }
 
 String generateOrderId() {
@@ -168,14 +198,24 @@ const _seedOrders = <LocalOrder>[
     date: '6 Des 2026',
     summary: 'Anabul Bag Charm ×1, Little Fishies Strapphone ×1',
     total: 46700,
+    promoCode: 'PAWSOME10',
     dest: 'Banjarbaru, Kalimantan Selatan',
     eta: '1-2 hari',
     loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan',
     locAt: '7 Des, 09.30',
     log: [
-      OrderLogEntry(status: 'Baru', loc: 'Pesanan diterima Rupa Saku Clay', at: '6 Des, 10.15'),
-      OrderLogEntry(status: 'Dikonfirmasi', loc: 'Pesanan dikonfirmasi admin, menunggu dikerjakan', at: '6 Des, 11.00'),
-      OrderLogEntry(status: 'Dikerjakan', loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan', at: '7 Des, 09.30'),
+      OrderLogEntry(
+          status: 'Baru',
+          loc: 'Pesanan diterima Rupa Saku Clay',
+          at: '6 Des, 10.15'),
+      OrderLogEntry(
+          status: 'Dikonfirmasi',
+          loc: 'Pesanan dikonfirmasi admin, menunggu dikerjakan',
+          at: '6 Des, 11.00'),
+      OrderLogEntry(
+          status: 'Dikerjakan',
+          loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan',
+          at: '7 Des, 09.30'),
     ],
   ),
   LocalOrder(
@@ -192,12 +232,30 @@ const _seedOrders = <LocalOrder>[
     loc: 'Paket sampai di tujuan: DKI Jakarta, Jakarta Selatan',
     locAt: '7 Des, 14.05',
     log: [
-      OrderLogEntry(status: 'Baru', loc: 'Pesanan diterima Rupa Saku Clay', at: '3 Des, 08.40'),
-      OrderLogEntry(status: 'Dikonfirmasi', loc: 'Pesanan dikonfirmasi admin, menunggu dikerjakan', at: '3 Des, 09.10'),
-      OrderLogEntry(status: 'Dikerjakan', loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan', at: '4 Des, 13.00'),
-      OrderLogEntry(status: 'Dikirim', loc: 'Paket diserahkan ke kurir di Kalimantan Selatan', at: '5 Des, 10.20'),
-      OrderLogEntry(status: 'Dikirim', loc: 'Transit di Hub Banjarmasin', at: '5 Des, 18.45'),
-      OrderLogEntry(status: 'Selesai', loc: 'Paket sampai di tujuan: DKI Jakarta, Jakarta Selatan', at: '7 Des, 14.05'),
+      OrderLogEntry(
+          status: 'Baru',
+          loc: 'Pesanan diterima Rupa Saku Clay',
+          at: '3 Des, 08.40'),
+      OrderLogEntry(
+          status: 'Dikonfirmasi',
+          loc: 'Pesanan dikonfirmasi admin, menunggu dikerjakan',
+          at: '3 Des, 09.10'),
+      OrderLogEntry(
+          status: 'Dikerjakan',
+          loc: 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan',
+          at: '4 Des, 13.00'),
+      OrderLogEntry(
+          status: 'Dikirim',
+          loc: 'Paket diserahkan ke kurir di Kalimantan Selatan',
+          at: '5 Des, 10.20'),
+      OrderLogEntry(
+          status: 'Dikirim',
+          loc: 'Transit di Hub Banjarmasin',
+          at: '5 Des, 18.45'),
+      OrderLogEntry(
+          status: 'Selesai',
+          loc: 'Paket sampai di tujuan: DKI Jakarta, Jakarta Selatan',
+          at: '7 Des, 14.05'),
     ],
   ),
   LocalOrder(
@@ -207,9 +265,11 @@ const _seedOrders = <LocalOrder>[
     phone: '0857-7777-8888',
     status: 'Baru',
     date: '7 Des 2026',
-    summary: 'Ganci: Chibi karakter OC saya, rambut biru, baju putih. Ukuran sekitar 5 cm.',
+    summary:
+        'Ganci: Chibi karakter OC saya, rambut biru, baju putih. Ukuran sekitar 5 cm.',
     total: 0,
     quote: null,
+    referenceImageAsset: 'assets/images/himmel_hero.jpg',
   ),
 ];
 
@@ -218,6 +278,40 @@ class OrdersNotifier extends Notifier<List<LocalOrder>> {
   List<LocalOrder> build() => _seedOrders;
 
   void add(LocalOrder order) => state = [...state, order];
+
+  void updateStatus(String id, String status) {
+    state = [
+      for (final order in state)
+        if (order.id == id)
+          LocalOrder(
+            id: order.id,
+            kind: order.kind,
+            name: order.name,
+            phone: order.phone,
+            status: status,
+            date: order.date,
+            summary: order.summary,
+            total: order.total,
+            dest: order.dest,
+            eta: order.eta,
+            loc: 'Status diperbarui ke $status',
+            locAt: 'Baru saja',
+            log: [
+              ...order.log,
+              OrderLogEntry(
+                status: status,
+                loc: 'Status diperbarui ke $status',
+                at: 'Baru saja',
+              ),
+            ],
+            referenceImageBytes: order.referenceImageBytes,
+            referenceImageAsset: order.referenceImageAsset,
+            promoCode: order.promoCode,
+          )
+        else
+          order,
+    ];
+  }
 
   LocalOrder? findById(String id) {
     final q = id.trim().toUpperCase();
