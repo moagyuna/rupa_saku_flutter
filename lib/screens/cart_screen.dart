@@ -207,6 +207,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         'Halo Rupa Saku, saya mau pesan atas nama ${_name.text.trim()}: $lines. '
         'Total ${rupiah(totals.total)} (ongkir ke $city, ${zone.name}). '
         'Alamat: ${_addr.text.trim()}');
+    ref.read(cartProvider.notifier).clear();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Pesanan diteruskan ke WhatsApp & keranjang dikosongkan')),
+    );
   }
 }
 

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/seed.dart';
@@ -10,15 +11,21 @@ import '../models/models.dart';
 // Provider ini menjadi StreamProvider yang membaca koleksi products, promos,
 // shipping, dan dokumen settings/main.
 // ---------------------------------------------------------------------------
-final settingsProvider = Provider<StoreSettings>((_) => const StoreSettings());
+final settingsProvider = StateProvider<StoreSettings>((_) => const StoreSettings());
+
+final allProductsProvider =
+    StateProvider<List<Product>>((_) => List.of(seedProducts));
 
 final productsProvider = Provider<List<Product>>(
-    (_) => seedProducts.where((p) => p.show).toList());
+    (ref) => ref.watch(allProductsProvider).where((p) => p.show).toList());
 
-final promosProvider = Provider<List<Promo>>((_) => seedPromos);
+final promosProvider = StateProvider<List<Promo>>((_) => List.of(seedPromos));
+
+final allZonesProvider =
+    StateProvider<List<ShippingZone>>((_) => List.of(seedZones));
 
 final zonesProvider = Provider<List<ShippingZone>>(
-    (_) => seedZones.where((z) => z.active).toList());
+    (ref) => ref.watch(allZonesProvider).where((z) => z.active).toList());
 
 Product? productById(List<Product> all, String id) =>
     all.where((p) => p.id == id).firstOrNull;
@@ -27,6 +34,9 @@ Product? productById(List<Product> all, String id) =>
 // TEMA (terang / gelap / ikut sistem)
 // ---------------------------------------------------------------------------
 final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
+final pawTrailProvider = StateProvider<bool>((_) => true);
+final displayImagesProvider =
+    StateProvider<Map<String, Uint8List>>((_) => const {});
 
 // ---------------------------------------------------------------------------
 // KERANJANG

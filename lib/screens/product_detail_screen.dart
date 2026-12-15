@@ -19,6 +19,13 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int _qty = 1;
+  final _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +141,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ),
         ]),
         const SizedBox(height: 18),
+        TextField(
+          controller: _notes,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Catatan / Request Warna & Karakter',
+            hintText: 'Contoh: warna pastel pink, tambah lonceng...',
+          ),
+        ),
+        const SizedBox(height: 18),
         Wrap(spacing: 12, runSpacing: 12, children: [
           FilledButton.icon(
             onPressed: out
@@ -150,10 +166,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             label: const Text('Tambah ke Keranjang'),
           ),
           OutlinedButton.icon(
-            onPressed: () => openWhatsApp(
-                settings.wa, 'Halo Rupa Saku, saya mau tanya/pesan: ${p.name}'),
+            onPressed: () {
+              final noteText = _notes.text.trim();
+              final msg = 'Halo Rupa Saku, saya mau pesan: ${p.name} x$_qty'
+                  '${noteText.isNotEmpty ? ' (Catatan: $noteText)' : ''}';
+              openWhatsApp(settings.wa, msg);
+            },
             icon: const Icon(Icons.chat_bubble_outline, size: 18),
-            label: const Text('Tanya via WhatsApp'),
+            label: const Text('Pesan via WhatsApp'),
           ),
         ]),
       ],

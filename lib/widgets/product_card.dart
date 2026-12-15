@@ -24,6 +24,9 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (product.imageBytes != null) {
+      return Image.memory(product.imageBytes!, fit: BoxFit.cover);
+    }
     final url = product.imageUrl;
     final placeholder = Container(
       color: context.rs.surface2,

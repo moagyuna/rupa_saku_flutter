@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 enum ProductType { ready, custom }
 
 enum PromoType { percent, nominal, ongkir }
@@ -11,12 +13,14 @@ class Product {
     required this.price,
     this.stock,
     this.imageUrl = '',
+    this.imageBytes,
     this.show = true,
     this.desc = '',
     this.sold = 0,
   });
 
   final String id, name, cat, imageUrl, desc;
+  final Uint8List? imageBytes;
   final ProductType type;
   final int? price; // null = "Tanya via WA"
   final int? stock; // null untuk custom

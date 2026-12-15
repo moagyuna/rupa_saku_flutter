@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../data/seed.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../widgets/app_shell.dart' show WhatsAppIcon;
 import '../widgets/product_card.dart';
 import '../widgets/responsive.dart';
+
+final howToOrderKey = GlobalKey();
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -26,7 +28,13 @@ class HomeScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Chip(
-          label: const Text('Custom Clay Craft'),
+          label: const Text(
+            'Custom Clay Craft',
+            style: TextStyle(
+              color: Color(0xFF6B49B8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           backgroundColor: context.cs.surface,
           side: BorderSide.none,
         ),
@@ -50,7 +58,7 @@ class HomeScreen extends ConsumerWidget {
             style: FilledButton.styleFrom(
                 backgroundColor: rs.wa, foregroundColor: const Color(0xFF08331B)),
             onPressed: () => context.go('/custom'),
-            icon: const Icon(Icons.chat_bubble_outline, size: 18),
+            icon: const WhatsAppIcon(size: 18),
             label: const Text('Pesan Custom'),
           ),
         ]),
@@ -67,7 +75,7 @@ class HomeScreen extends ConsumerWidget {
               end: Alignment.bottomRight),
         ),
         child: PageWrap(
-          vertical: 40,
+          vertical: isWide(context) ? 36 : 24,
           child: isWide(context)
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -77,7 +85,14 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(flex: 5, child: _HeroCollage(products: products)),
                   ],
                 )
-              : heroText,
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    heroText,
+                    const SizedBox(height: 24),
+                    Center(child: _HeroCollage(products: products)),
+                  ],
+                ),
         ),
       ),
       PageWrap(
@@ -86,13 +101,35 @@ class HomeScreen extends ConsumerWidget {
           Text('Belanja per Kategori',
               style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 14),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final c in categories)
-              ActionChip(
-                label: Text(c),
-                onPressed: () => context.go('/katalog?cat=${Uri.encodeComponent(c)}'),
-              ),
-          ]),
+          LayoutBuilder(
+            builder: (_, c) {
+              final cols = c.maxWidth >= 700 ? 4 : 2;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  mainAxisExtent: 108,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                ),
+                itemCount: _categoryCards.length,
+                itemBuilder: (_, i) {
+                  final cat = _categoryCards[i];
+                  return _CategoryCard(
+                    title: cat.$1,
+                    subtitle: cat.$2,
+                    color: cat.$3,
+                    product:
+                        products.where((p) => p.cat == cat.$1).firstOrNull,
+                    customBytes: ref.watch(displayImagesProvider)['cat$i'],
+                    onTap: () => context
+                        .go('/katalog?cat=${Uri.encodeComponent(cat.$1)}'),
+                  );
+                },
+              );
+            },
+          ),
           const SizedBox(height: 32),
           Row(children: [
             Text(best.isNotEmpty ? 'Produk Terlaris' : 'Produk Pilihan',
@@ -111,15 +148,112 @@ class HomeScreen extends ConsumerWidget {
             itemBuilder: (_, i) => ProductCard(shown[i], showSold: best.isNotEmpty),
           ),
           const SizedBox(height: 36),
-          Text('Cara Pesan Custom',
-              style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 16),
-          const _CustomSteps(),
-          const SizedBox(height: 32),
-          const _StoreValues(),
+          Container(
+            key: howToOrderKey,
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Cara Pesan Custom',
+                    style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 16),
+                const _CustomSteps(),
+                const SizedBox(height: 32),
+                const _StoreValues(),
+              ],
+            ),
+          ),
         ]),
       ),
     ]);
+  }
+}
+
+const _categoryCards = [
+  ('Phone Strap', 'Lucu & Estetik', Color(0xFFFFE3D3)),
+  ('Ganci', 'Keychain Custom', Color(0xFFBDF3DA)),
+  ('Hippers', 'Tempel di HP/Laptop', Color(0xFFEEE6FB)),
+  ('Bag Charm', 'Gantungan Tas', Color(0xFFD8E8FB)),
+];
+
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.product,
+    this.customBytes,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color color;
+  final dynamic product;
+  final dynamic customBytes;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Material(
+        color: color,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Positioned(
+                bottom: -6,
+                right: -6,
+                child: Transform.rotate(
+                  angle: -0.2,
+                  child: SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: customBytes != null
+                          ? Image.memory(customBytes!, fit: BoxFit.cover)
+                          : product != null
+                              ? ProductImage(product)
+                              : Icon(Icons.pets,
+                                  size: 40,
+                                  color: const Color(0xFF2B2350)
+                                      .withValues(alpha: 0.25)),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: const Color(0xFF2B2350),
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF2B2350).withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -184,7 +318,7 @@ class _CustomSteps extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (_, c) {
       final cols = c.maxWidth >= 820 ? 4 : (c.maxWidth >= 500 ? 2 : 1);
-      final w = (c.maxWidth - (cols - 1) * 14) / cols;
+      final w = ((c.maxWidth - (cols - 1) * 14) / cols).floorToDouble();
       return Wrap(
         spacing: 14,
         runSpacing: 14,
@@ -196,6 +330,7 @@ class _CustomSteps extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
@@ -247,8 +382,13 @@ class _StoreValues extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: context.rs.surface2,
-                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    colors: [context.rs.purpleSoft, context.rs.mintSoft],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: context.rs.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

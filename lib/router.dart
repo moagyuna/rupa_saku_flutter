@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'screens/admin_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/catalog_screen.dart';
 import 'screens/custom_screen.dart';
@@ -41,8 +42,7 @@ final router = GoRouter(
     // Admin: di luar kerangka pelanggan, punya sidebar sendiri.
     GoRoute(
       path: '/admin',
-      builder: (_, __) => const PlaceholderScreen(
-          'Admin', 'aShell(), aDash(), aProd(), aOrders(), aPromo(), aShip(), aSet()'),
+      builder: (_, __) => const AdminScreen(),
     ),
   ],
 );

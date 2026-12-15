@@ -4,16 +4,16 @@ import 'package:go_router/go_router.dart';
 import '../logic/pricing.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../widgets/app_shell.dart' show WhatsAppIcon;
 import '../widgets/responsive.dart';
 import 'home_screen.dart' show openWhatsApp;
 
 const _infoPages = [
-  ('howto', 'How to Order'),
-  ('policy', 'Privacy Policy'),
   ('faq', 'FAQ'),
-  ('shipping', 'Shipping'),
+  ('shipping', 'Shipping Policy'),
   ('return', 'Return Policy'),
-  ('terms', 'Terms'),
+  ('terms', 'Terms & Conditions'),
+  ('policy', 'Terms & Policy'),
 ];
 
 class InfoScreen extends ConsumerWidget {
@@ -48,10 +48,30 @@ class InfoScreen extends ConsumerWidget {
             for (final (id, label) in _infoPages)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(label),
-                  selected: id == k,
-                  onSelected: (_) => context.go('/info/$id'),
+                child: InkWell(
+                  onTap: () => context.go('/info/$id'),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: id == k ? const Color(0xFF9F7BDD) : Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: id == k
+                            ? const Color(0xFF9F7BDD)
+                            : const Color(0xFFE6DFF5),
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: id == k ? Colors.white : const Color(0xFF2B2350),
+                      ),
+                    ),
+                  ),
                 ),
               ),
           ]),
@@ -60,31 +80,14 @@ class InfoScreen extends ConsumerWidget {
         if (k == 'faq')
           _FaqList(fm: fm)
         else
-          for (final sec in _sectionsFor(k, fm, mail)) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(sec.$1, style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 8),
-                    for (final p in sec.$2)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(p, style: const TextStyle(height: 1.5)),
-                      ),
-                    for (final li in sec.$3)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8, bottom: 4),
-                        child: Text('• $li', style: const TextStyle(height: 1.5)),
-                      ),
-                  ],
-                ),
-              ),
+          for (final sec in _sectionsFor(k, fm, mail))
+            _FaqAccordionCard(
+              question: sec.$1,
+              answer: [
+                ...sec.$2,
+                for (final li in sec.$3) '• $li',
+              ].join('\n'),
             ),
-            const SizedBox(height: 12),
-          ],
         const SizedBox(height: 12),
         Wrap(
           spacing: 12,
@@ -96,7 +99,7 @@ class InfoScreen extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () => openWhatsApp(
                   settings.wa, 'Halo Rupa Saku, saya mau tanya.'),
-              icon: const Icon(Icons.chat_bubble_outline, size: 18),
+              icon: const WhatsAppIcon(size: 18),
               label: const Text('Chat WhatsApp'),
             ),
           ],
@@ -161,17 +164,59 @@ class _FaqList extends StatelessWidget {
     ];
 
     return Column(children: [
-      for (final (q, a) in faqs) ...[
-        Card(
-          child: ExpansionTile(
-            title: Text(q, style: const TextStyle(fontWeight: FontWeight.w700)),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [Text(a, style: const TextStyle(height: 1.5))],
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
+      for (final (q, a) in faqs) _FaqAccordionCard(question: q, answer: a),
     ]);
+  }
+}
+
+class _FaqAccordionCard extends StatefulWidget {
+  const _FaqAccordionCard({required this.question, required this.answer});
+  final String question;
+  final String answer;
+
+  @override
+  State<_FaqAccordionCard> createState() => _FaqAccordionCardState();
+}
+
+class _FaqAccordionCardState extends State<_FaqAccordionCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6DFF5)),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          shape: const Border(),
+          collapsedShape: const Border(),
+          onExpansionChanged: (v) => setState(() => _expanded = v),
+          trailing: Icon(
+            _expanded ? Icons.remove : Icons.add,
+            color: const Color(0xFF6B49B8),
+          ),
+          title: Text(
+            widget.question,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF2B2350),
+            ),
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(widget.answer, style: const TextStyle(height: 1.5)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
