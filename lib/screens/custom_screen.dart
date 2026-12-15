@@ -1,14 +1,17 @@
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../data/seed.dart';
+import '../models/models.dart';
 import '../state/providers.dart';
 import '../theme.dart';
 import '../widgets/responsive.dart';
-import 'home_screen.dart' show openWhatsApp;
+import '../widgets/clay_animations.dart';
+import 'cart_screen.dart'
+    show ConfirmedOrder, IndoPhoneTextFormatter, OrderConfirmationCard;
 
 class CustomScreen extends ConsumerStatefulWidget {
   const CustomScreen({super.key});
@@ -26,7 +29,10 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
   String _jenis = categories.first;
   String? _refFileName;
   Uint8List? _selectedImageBytes;
-  LocalOrder? _submitted;
+  Map<String, dynamic>? _confirmedData;
+  bool _submitting = false;
+  String? _lastNavPath;
+  String? _lastTabVisit;
 
   @override
   void dispose() {
@@ -36,50 +42,194 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final id = generateOrderId();
-    final now = DateTime.now();
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
-    ];
-    final dateStr = '${now.day} ${months[now.month - 1]} ${now.year}';
-    final order = LocalOrder(
-      id: id,
-      kind: 'custom',
-      name: _nameCtrl.text.trim(),
-      phone: _phoneCtrl.text.trim(),
-      status: 'Baru',
-      date: dateStr,
-      summary: '$_jenis: ${_detailCtrl.text.trim()}',
-      total: 0,
-      quote: null,
-      referenceImageBytes: _selectedImageBytes,
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final uri = GoRouterState.of(context).uri;
+    final tabVisit = uri.queryParameters['tabVisit'];
+    if (_confirmedData != null &&
+        (_lastNavPath != uri.path || _lastTabVisit != tabVisit)) {
+      _confirmedData = null;
+    }
+    _lastNavPath = uri.path;
+    _lastTabVisit = tabVisit;
+  }
+
+  Widget _buildSubmittedConfirmationCard(
+    BuildContext context,
+    Map<String, dynamic> data,
+  ) {
+    final orderSnapshot = data['orderSnapshot'] as LocalOrder;
+    return OrderConfirmationCard(
+      confirmedOrder: ConfirmedOrder(
+        badge: data['badge'] as String,
+        orderId: data['orderId'] as String,
+        customerName: data['customerName'] as String,
+        itemsSummary: data['itemsSummary'] as List<String>,
+        totalText: data['totalText'] as String,
+        waUri: data['waUri'] as Uri,
+        whatsappMessage: data['waMessage'] as String,
+        orderSnapshot: orderSnapshot,
+        storeWhatsApp: data['storeWhatsApp'] as String,
+        receiptDate: data['receiptDate'] as String,
+        items: const <CartItem>[],
+        products: const <Product>[],
+        logoBytes: data['logoBytes'] as Uint8List?,
+      ),
+      onTrack: () => context.go('/lacak?id=${data['orderId']}'),
+      onHome: () {
+        setState(() => _confirmedData = null);
+        context.go('/');
+      },
     );
-    ref.read(ordersProvider.notifier).add(order);
-    setState(() => _submitted = order);
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || _confirmedData != null) return;
+    setState(() => _submitting = true);
+    try {
+      if (_formKey.currentState?.validate() != true) {
+        showClayToast(
+          context,
+          'Lengkapi jenis request, detail, nama, dan nomor WhatsApp.',
+          isError: true,
+        );
+        return;
+      }
+
+      final jenis = _jenis;
+      final detail = _detailCtrl.text.trim();
+      final customerName = _nameCtrl.text.trim();
+      final customerWhatsApp = _phoneCtrl.text.trim();
+      final configuredWhatsApp = ref.read(settingsProvider).wa.trim();
+      var storeWaNumber = normalizeWaNumber(
+        configuredWhatsApp.isEmpty ? '6287749441279' : configuredWhatsApp,
+      );
+      if (storeWaNumber.isEmpty) {
+        storeWaNumber = '6287749441279';
+      } else if (!storeWaNumber.startsWith('62')) {
+        storeWaNumber = '62$storeWaNumber';
+      }
+      final storeWhatsApp = storeWaNumber;
+      final referenceImageBytes = _selectedImageBytes;
+      final referenceFileName = _refFileName;
+      final id = generateOrderId();
+      final now = DateTime.now();
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'Mei',
+        'Jun',
+        'Jul',
+        'Agu',
+        'Sep',
+        'Okt',
+        'Nov',
+        'Des'
+      ];
+      final dateStr = '${now.day} ${months[now.month - 1]} ${now.year} · '
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      final receiptDate = '${now.day.toString().padLeft(2, '0')}/'
+          '${now.month.toString().padLeft(2, '0')}/${now.year} '
+          '${now.hour.toString().padLeft(2, '0')}:'
+          '${now.minute.toString().padLeft(2, '0')}';
+      final order = LocalOrder(
+        id: id,
+        kind: 'custom',
+        name: customerName,
+        phone: customerWhatsApp,
+        status: 'Baru',
+        date: dateStr,
+        summary: '$jenis: $detail',
+        total: 0,
+        quote: null,
+        referenceImageBytes: referenceImageBytes,
+      );
+      final receiptText = [
+        'RUPA SAKU CLAY',
+        'WA: $storeWaNumber',
+        '==============================',
+        'No Pesanan: $id',
+        'Tanggal: $dateStr',
+        'Pelanggan: $customerName ($customerWhatsApp)',
+        'Pengiriman: Custom Order',
+        '------------------------------',
+        'Jenis: $jenis',
+        'Detail: $detail',
+        if (referenceFileName != null) 'Referensi gambar: $referenceFileName',
+        'Total Item: 1 Request',
+        'Subtotal: Menunggu rincian harga',
+        'Ongkir: Rp 0',
+        'TOTAL TAGIHAN: Menunggu konfirmasi admin',
+        '==============================',
+        'Terima Kasih Sudah Berbelanja!',
+        '*** PESANAN TERCATAT ***',
+        'Made with love & a lil bit of chaos.',
+      ].join('\n');
+      final waUri = Uri.parse(
+        'https://wa.me/$storeWaNumber?text=${Uri.encodeComponent(receiptText)}',
+      );
+      var launchResult = Future<bool>.value(false);
+      try {
+        launchResult = launchUrl(
+          waUri,
+          mode: LaunchMode.platformDefault,
+          webOnlyWindowName: '_blank',
+        );
+      } on PlatformException {
+        launchResult = Future<bool>.value(false);
+      }
+      ref.read(ordersProvider.notifier).add(order);
+      if (!mounted) return;
+      final logoBytes = ref.read(displayImagesProvider)['logo'];
+      setState(() {
+        _confirmedData = {
+          'badge': 'Permintaan custom terkirim',
+          'orderId': id,
+          'customerName': customerName,
+          'itemsSummary': [
+            'Jenis: $jenis',
+            'Detail: $detail',
+            if (referenceFileName != null)
+              'Referensi gambar: $referenceFileName',
+          ],
+          'totalText': 'Estimasi: Menunggu konfirmasi admin',
+          'waUri': waUri,
+          'waMessage': receiptText,
+          'orderSnapshot': order,
+          'storeWhatsApp': storeWhatsApp,
+          'receiptDate': receiptDate,
+          'logoBytes': logoBytes,
+        };
+        _detailCtrl.clear();
+        _nameCtrl.clear();
+        _phoneCtrl.clear();
+        _jenis = categories.first;
+        _refFileName = null;
+        _selectedImageBytes = null;
+      });
+      showPastelConfettiOverlay(context);
+      showClayToast(context, 'Permintaan custom berhasil dikirim!');
+      var whatsappOpened = false;
+      try {
+        whatsappOpened = await launchResult;
+      } on PlatformException {
+        whatsappOpened = false;
+      }
+      if (!whatsappOpened && mounted) {
+        showClayToast(context, 'WhatsApp tidak dapat dibuka', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_submitted != null) {
-      return _CustomSuccess(
-        order: _submitted!,
-        jenis: _jenis,
-        detail: _detailCtrl.text.trim(),
-        wa: ref.watch(settingsProvider).wa,
-        onReset: () {
-          _detailCtrl.clear();
-          _nameCtrl.clear();
-          _phoneCtrl.clear();
-          setState(() {
-            _submitted = null;
-            _refFileName = null;
-            _selectedImageBytes = null;
-          });
-        },
-      );
+    if (_confirmedData != null) {
+      return _buildSubmittedConfirmationCard(context, _confirmedData!);
     }
 
     final rs = context.rs;
@@ -89,7 +239,10 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide(context) ? 26 : 16,
+              vertical: 24,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(26),
               gradient: LinearGradient(
@@ -127,7 +280,8 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                   children: [
                     const Text(
                       '1. Jenis produk',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5),
                     ),
                     const SizedBox(height: 8),
                     SingleChildScrollView(
@@ -148,7 +302,8 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                     const SizedBox(height: 16),
                     const Text(
                       '2. Gambar referensi',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
@@ -272,7 +427,8 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                     const SizedBox(height: 16),
                     const Text(
                       '3. Detail permintaan',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
@@ -289,7 +445,8 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                     const SizedBox(height: 14),
                     const Text(
                       'Nama',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
@@ -302,28 +459,38 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
                     const SizedBox(height: 14),
                     const Text(
                       'No. WhatsApp',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: [IndoPhoneTextFormatter()],
                       decoration:
                           const InputDecoration(hintText: '08xx-xxxx-xxxx'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Nomor WhatsApp wajib diisi'
-                          : null,
+                      validator: (v) {
+                        final digits =
+                            (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+                        return digits.length < 10
+                            ? 'Nomor WhatsApp minimal 10 digit'
+                            : null;
+                      },
                     ),
                     const SizedBox(height: 18),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: rs.wa,
-                        foregroundColor: const Color(0xFF08331B),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                    ClaySpringCard(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: rs.wa,
+                          foregroundColor: const Color(0xFF08331B),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: _submitting ? null : _submit,
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: Text(
+                          _submitting ? 'Mengirim...' : 'Kirim Request',
+                        ),
                       ),
-                      onPressed: _submit,
-                      icon: const Icon(Icons.chat_bubble_outline),
-                      label: const Text('Kirim Request'),
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -340,137 +507,6 @@ class _CustomScreenState extends ConsumerState<CustomScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CustomSuccess extends StatelessWidget {
-  const _CustomSuccess({
-    required this.order,
-    required this.jenis,
-    required this.detail,
-    required this.wa,
-    required this.onReset,
-  });
-
-  final LocalOrder order;
-  final String jenis, detail, wa;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    final rs = context.rs;
-    final msg =
-        'Halo Rupa Saku, saya request custom (${order.id}): $jenis. $detail';
-
-    return PageWrap(
-      vertical: 40,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: rs.mintSoft,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  'Pesanan terkirim',
-                  style: TextStyle(
-                    color: rs.greenInk,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Terima kasih, ${order.name}!',
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineMedium
-                    ?.copyWith(fontSize: 30),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Nomor pesananmu',
-                style: TextStyle(color: rs.muted, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 4),
-              SelectableText(
-                order.id,
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontSize: 34,
-                      color: rs.purpleInk,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Simpan nomor ini untuk melacak status. Lanjutkan ke WhatsApp supaya admin cepat memproses.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: rs.muted, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: rs.surface2,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: rs.line),
-                ),
-                child: SelectableText(msg),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: rs.wa,
-                      foregroundColor: const Color(0xFF08331B),
-                    ),
-                    onPressed: () => openWhatsApp(wa, msg),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                    label: const Text('Lanjut ke WhatsApp'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: msg));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Pesan disalin')),
-                      );
-                    },
-                    child: const Text('Salin pesan'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => context.go('/lacak?id=${order.id}'),
-                    child: const Text('Lacak pesanan'),
-                  ),
-                  OutlinedButton(
-                    onPressed: onReset,
-                    child: const Text('Buat request lagi'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

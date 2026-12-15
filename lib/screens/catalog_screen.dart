@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../state/providers.dart';
 import '../widgets/product_card.dart';
 import '../widgets/responsive.dart';
+import '../widgets/clay_animations.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key, this.category});
@@ -44,7 +45,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         const SizedBox(height: 14),
         TextField(
           controller: _search,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) {
+            setState(() {});
+          },
           decoration: const InputDecoration(
             labelText: 'Cari produk',
             hintText: 'strap, ganci, hippers...',
@@ -57,10 +60,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           child: Row(children: [
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: const Text('Semua'),
+              child: _FilterPill(
+                label: 'Semua',
                 selected: widget.category == null && _typeFilter == null,
-                onSelected: (_) {
+                onTap: () {
                   setState(() => _typeFilter = null);
                   context.go('/katalog');
                 },
@@ -69,44 +72,99 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             for (final c in categories)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(c),
+                child: _FilterPill(
+                  label: c,
                   selected: widget.category == c,
-                  onSelected: (_) =>
+                  onTap: () =>
                       context.go('/katalog?cat=${Uri.encodeComponent(c)}'),
                 ),
               ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: const Text('Ready'),
+              child: _FilterPill(
+                label: 'Ready',
                 selected: _typeFilter == 'ready',
-                onSelected: (v) =>
-                    setState(() => _typeFilter = v ? 'ready' : null),
+                onTap: () => setState(() =>
+                    _typeFilter = _typeFilter == 'ready' ? null : 'ready'),
               ),
             ),
-            ChoiceChip(
-              label: const Text('Custom'),
+            _FilterPill(
+              label: 'Custom',
               selected: _typeFilter == 'custom',
-              onSelected: (v) =>
-                  setState(() => _typeFilter = v ? 'custom' : null),
+              onTap: () => setState(() =>
+                  _typeFilter = _typeFilter == 'custom' ? null : 'custom'),
             ),
           ]),
         ),
         const SizedBox(height: 18),
-        if (list.isEmpty)
-          const Padding(
-              padding: EdgeInsets.all(32),
-              child: Text('Produk tidak ditemukan.'))
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: productGridDelegate(),
-            itemCount: list.length,
-            itemBuilder: (_, i) => ProductCard(list[i]),
-          ),
+        list.isEmpty
+            ? NaturalEmptyState(
+                key: const ValueKey('catalog-empty'),
+                message: 'Produk tidak ditemukan.',
+                actionLabel: 'Hapus filter',
+                onAction: () {
+                  _search.clear();
+                  setState(() {
+                    _typeFilter = null;
+                  });
+                  context.go('/katalog');
+                },
+              )
+            : GridView.builder(
+                key: const ValueKey('catalog-products'),
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: productGridDelegate(),
+                itemCount: list.length,
+                itemBuilder: (_, i) => ProductCard(list[i]),
+              ),
       ]),
     );
   }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(99),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Text(
+              label,
+              key: ValueKey(selected),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: selected
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      );
 }

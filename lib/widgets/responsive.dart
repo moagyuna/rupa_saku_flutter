@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Titik pindah HP -> desktop (sama dengan @media (min-width:700px) di HTML).
-const kWideBreakpoint = 700.0;
+/// Breakpoint for switching between mobile and desktop layouts.
+const kWideBreakpoint = 768.0;
 
 /// Lebar maksimal konten (setara .wrap di HTML).
 const kMaxContentWidth = 1160.0;

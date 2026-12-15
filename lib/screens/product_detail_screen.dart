@@ -7,6 +7,7 @@ import '../state/providers.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/responsive.dart';
+import '../widgets/clay_animations.dart';
 import 'home_screen.dart' show openWhatsApp;
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
@@ -14,7 +15,8 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
   final String productId;
 
   @override
-  ConsumerState<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
@@ -59,11 +61,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         .toList();
     final wide = isWide(context);
 
-    final image = AspectRatio(
-      aspectRatio: 1,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: ProductImage(p),
+    final image = InkWell(
+      onTap: () => showProductImageLightbox(context, p),
+      borderRadius: BorderRadius.circular(24),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: ProductImage(p),
+        ),
       ),
     );
 
@@ -106,7 +112,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final x in pPromos)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: context.rs.purpleSoft,
                   borderRadius: BorderRadius.circular(99),
@@ -132,8 +139,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('$_qty',
-                style: Theme.of(context).textTheme.titleLarge),
+            child: Text('$_qty', style: Theme.of(context).textTheme.titleLarge),
           ),
           IconButton.outlined(
             onPressed: () => setState(() => _qty++),
@@ -151,26 +157,26 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         ),
         const SizedBox(height: 18),
         Wrap(spacing: 12, runSpacing: 12, children: [
-          FilledButton.icon(
-            onPressed: out
-                ? null
-                : () {
-                    for (var i = 0; i < _qty; i++) {
-                      ref.read(cartProvider.notifier).add(p);
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${p.name} ($_qty) masuk keranjang')),
-                    );
-                  },
-            icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-            label: const Text('Tambah ke Keranjang'),
+          ClaySpringCard(
+            child: FilledButton.icon(
+              onPressed: out
+                  ? null
+                  : () {
+                      for (var i = 0; i < _qty; i++) {
+                        ref.read(cartProvider.notifier).add(p);
+                      }
+                      showClayToast(context, '${p.name} masuk keranjang');
+                    },
+              icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+              label: const Text('Tambah ke Keranjang'),
+            ),
           ),
           OutlinedButton.icon(
             onPressed: () {
               final noteText = _notes.text.trim();
               final msg = 'Halo Rupa Saku, saya mau pesan: ${p.name} x$_qty'
                   '${noteText.isNotEmpty ? ' (Catatan: $noteText)' : ''}';
-              openWhatsApp(settings.wa, msg);
+              openWhatsApp(normalizeWaNumber(settings.wa), msg);
             },
             icon: const Icon(Icons.chat_bubble_outline, size: 18),
             label: const Text('Pesan via WhatsApp'),
@@ -190,12 +196,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         const SizedBox(height: 20),
         if (wide)
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 5, child: image),
+            Expanded(
+              flex: 5,
+              child: Hero(tag: 'product-${p.id}', child: image),
+            ),
             const SizedBox(width: 28),
             Expanded(flex: 6, child: info),
           ])
         else ...[
-          image,
+          Hero(tag: 'product-${p.id}', child: image),
           const SizedBox(height: 20),
           info,
         ],

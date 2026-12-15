@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/app_shell.dart' show WhatsAppIcon;
 import '../widgets/product_card.dart';
 import '../widgets/responsive.dart';
+import '../widgets/clay_animations.dart';
 
 final howToOrderKey = GlobalKey();
 
@@ -54,15 +55,20 @@ class HomeScreen extends ConsumerWidget {
         Text(s.heroSub, style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 22),
         Wrap(spacing: 12, runSpacing: 12, children: [
-          FilledButton(
-              onPressed: () => context.go('/katalog'),
-              child: const Text('Lihat Katalog')),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-                backgroundColor: rs.wa, foregroundColor: const Color(0xFF08331B)),
-            onPressed: () => context.go('/custom'),
-            icon: const WhatsAppIcon(size: 18),
-            label: const Text('Pesan Custom'),
+          ClaySpringCard(
+            child: FilledButton(
+                onPressed: () => context.go('/katalog'),
+                child: const Text('Lihat Katalog')),
+          ),
+          ClaySpringCard(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: rs.wa,
+                  foregroundColor: const Color(0xFF08331B)),
+              onPressed: () => context.go('/custom'),
+              icon: const WhatsAppIcon(size: 18),
+              label: const Text('Pesan Custom'),
+            ),
           ),
         ]),
       ],
@@ -95,8 +101,7 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     heroText,
                     const SizedBox(height: 24),
-                    Center(
-                        child: _HeroCollage(displayImages: displayImages)),
+                    Center(child: _HeroCollage(displayImages: displayImages)),
                   ],
                 ),
         ),
@@ -109,7 +114,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 14),
           LayoutBuilder(
             builder: (_, c) {
-              final cols = c.maxWidth >= 700 ? 4 : 2;
+              final cols = c.maxWidth >= 768 ? 4 : 2;
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -122,35 +127,43 @@ class HomeScreen extends ConsumerWidget {
                 itemCount: _categoryCards.length,
                 itemBuilder: (_, i) {
                   final cat = _categoryCards[i];
-                  return _CategoryCard(
-                    title: cat.$1,
-                    subtitle: cat.$2,
-                    color: cat.$3,
-                    imageAsset: displayImageAssets['cat$i']!,
-                    customBytes: displayImages['cat$i'],
-                    onTap: () => context
-                        .go('/katalog?cat=${Uri.encodeComponent(cat.$1)}'),
+                  return ClaySpringCard(
+                    child: _CategoryCard(
+                      title: cat.$1,
+                      subtitle: cat.$2,
+                      color: cat.$3,
+                      imageAsset: displayImageAssets['cat$i']!,
+                      customBytes: displayImages['cat$i'],
+                      onTap: () => context
+                          .go('/katalog?cat=${Uri.encodeComponent(cat.$1)}'),
+                    ),
                   );
                 },
               );
             },
           ),
           const SizedBox(height: 32),
-          Row(children: [
-            Text(best.isNotEmpty ? 'Produk Terlaris' : 'Produk Pilihan',
-                style: Theme.of(context).textTheme.headlineSmall),
-            const Spacer(),
-            OutlinedButton(
-                onPressed: () => context.go('/katalog'),
-                child: const Text('Lihat semua')),
-          ]),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(best.isNotEmpty ? 'Produk Terlaris' : 'Produk Pilihan',
+                  style: Theme.of(context).textTheme.headlineSmall),
+              OutlinedButton(
+                  onPressed: () => context.go('/katalog'),
+                  child: const Text('Lihat semua')),
+            ],
+          ),
           const SizedBox(height: 14),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: productGridDelegate(),
             itemCount: shown.length,
-            itemBuilder: (_, i) => ProductCard(shown[i], showSold: best.isNotEmpty),
+            itemBuilder: (_, i) =>
+                ProductCard(shown[i], showSold: best.isNotEmpty),
           ),
           const SizedBox(height: 36),
           Container(
@@ -219,15 +232,25 @@ class _CategoryCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(14),
                       child: customBytes != null
-                          ? Image.memory(customBytes!, fit: BoxFit.cover)
-                          : Image.asset(
-                              imageAsset,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.pets,
-                                size: 40,
-                                color: const Color(0xFF2B2350)
-                                    .withValues(alpha: 0.25),
+                          ? RepaintBoundary(
+                              child: Image.memory(
+                                customBytes!,
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                              ),
+                            )
+                          : RepaintBoundary(
+                              child: Image.asset(
+                                imageAsset,
+                                fit: BoxFit.cover,
+                                cacheWidth: 420,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.pets,
+                                  size: 40,
+                                  color: const Color(0xFF2B2350)
+                                      .withValues(alpha: 0.25),
+                                ),
                               ),
                             ),
                     ),
@@ -293,13 +316,27 @@ class _HeroCollage extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: bytes != null
-              ? Image.memory(bytes, fit: BoxFit.cover)
-              : Image.asset(
-                  displayImageAssets[key]!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: context.rs.surface2,
-                    child: Icon(Icons.pets, size: 40, color: context.cs.primary),
+              ? RepaintBoundary(
+                  child: Image.memory(
+                    bytes,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                  ),
+                )
+              : RepaintBoundary(
+                  child: Image.asset(
+                    displayImageAssets[key]!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 420,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: context.rs.surface2,
+                      child: Icon(
+                        Icons.pets,
+                        size: 40,
+                        color: context.cs.primary,
+                      ),
+                    ),
                   ),
                 ),
         ),
@@ -310,10 +347,8 @@ class _HeroCollage extends StatelessWidget {
       height: 320,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned(left: 0, top: 20, child: frame('hero1', -0.10, 150, 200)),
-        Positioned(
-            left: 130, top: 0, child: frame('hero2', 0.07, 170, 225)),
-        Positioned(
-            left: 70, top: 150, child: frame('hero3', -0.03, 150, 150)),
+        Positioned(left: 130, top: 0, child: frame('hero2', 0.07, 170, 225)),
+        Positioned(left: 70, top: 150, child: frame('hero3', -0.03, 150, 150)),
       ]),
     );
   }
@@ -323,10 +358,19 @@ class _CustomSteps extends StatelessWidget {
   const _CustomSteps();
 
   static const _steps = [
-    ('Kirim referensi', 'Pilih dari katalog atau kirim gambar karakter / anabul / OC kamu.'),
-    ('Diskusi via WhatsApp', 'Tentukan warna, ukuran, dan harga bersama admin.'),
+    (
+      'Kirim referensi',
+      'Pilih dari katalog atau kirim gambar karakter / anabul / OC kamu.'
+    ),
+    (
+      'Diskusi via WhatsApp',
+      'Tentukan warna, ukuran, dan harga bersama admin.'
+    ),
     ('Dibuat handmade', 'Clay dibuat satu per satu dari awal.'),
-    ('Dikirim ke kamu', 'Ongkir sesuai tujuan, bisa gratis dengan kode atau minimal belanja.'),
+    (
+      'Dikirim ke kamu',
+      'Ongkir sesuai tujuan, bisa gratis dengan kode atau minimal belanja.'
+    ),
   ];
 
   @override
@@ -378,14 +422,20 @@ class _StoreValues extends StatelessWidget {
 
   static const _values = [
     ('100% Homemade', 'Dibuat dari awal (from scratch), ringan dan kuat.'),
-    ('Made with love', 'Setiap karya dibuat satu per satu, dengan sedikit chaos.'),
-    ('Bisa custom', 'Karakter anime, anabul, hingga OC. Kirim referensi, kami wujudkan.'),
+    (
+      'Made with love',
+      'Setiap karya dibuat satu per satu, dengan sedikit chaos.'
+    ),
+    (
+      'Bisa custom',
+      'Karakter anime, anabul, hingga OC. Kirim referensi, kami wujudkan.'
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (_, c) {
-      final cols = c.maxWidth >= 700 ? 3 : 1;
+      final cols = c.maxWidth >= 768 ? 3 : 1;
       final w = (c.maxWidth - (cols - 1) * 16) / cols;
       return Wrap(
         spacing: 16,

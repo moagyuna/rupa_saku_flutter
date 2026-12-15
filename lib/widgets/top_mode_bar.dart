@@ -5,11 +5,16 @@ import '../router.dart';
 import '../state/providers.dart';
 
 /// Bar paling atas (#2B2350) untuk beralih mode Pelanggan / Admin dan tema.
-class TopModeBar extends ConsumerWidget {
+class TopModeBar extends ConsumerStatefulWidget {
   const TopModeBar({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TopModeBar> createState() => _TopModeBarState();
+}
+
+class _TopModeBarState extends ConsumerState<TopModeBar> {
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pawOn = ref.watch(pawTrailProvider);
     final loc = router.routerDelegate.currentConfiguration.uri.toString();
@@ -154,18 +159,24 @@ class _ModePill extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
           color: active ? const Color(0xFFBDF3DA) : Colors.transparent,
           borderRadius: BorderRadius.circular(99),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: active ? const Color(0xFF2B2350) : Colors.white,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: Text(
+            label,
+            key: ValueKey(active),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: active ? const Color(0xFF2B2350) : Colors.white,
+            ),
           ),
         ),
       ),

@@ -66,7 +66,26 @@ class RsColors extends ThemeExtension<RsColors> {
   @override
   RsColors copyWith() => this;
   @override
-  RsColors lerp(ThemeExtension<RsColors>? other, double t) => this;
+  RsColors lerp(ThemeExtension<RsColors>? other, double t) {
+    if (other is! RsColors) return this;
+    return RsColors(
+      surface2: Color.lerp(surface2, other.surface2, t)!,
+      line: Color.lerp(line, other.line, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      mint: Color.lerp(mint, other.mint, t)!,
+      mintSoft: Color.lerp(mintSoft, other.mintSoft, t)!,
+      green: Color.lerp(green, other.green, t)!,
+      greenInk: Color.lerp(greenInk, other.greenInk, t)!,
+      purpleInk: Color.lerp(purpleInk, other.purpleInk, t)!,
+      purpleSoft: Color.lerp(purpleSoft, other.purpleSoft, t)!,
+      wa: Color.lerp(wa, other.wa, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      dangerSoft: Color.lerp(dangerSoft, other.dangerSoft, t)!,
+      hero1: Color.lerp(hero1, other.hero1, t)!,
+      hero2: Color.lerp(hero2, other.hero2, t)!,
+      hero3: Color.lerp(hero3, other.hero3, t)!,
+    );
+  }
 }
 
 extension RsTheme on BuildContext {

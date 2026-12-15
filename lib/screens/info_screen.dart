@@ -40,7 +40,8 @@ class InfoScreen extends ConsumerWidget {
         Text(title, style: Theme.of(context).textTheme.displayMedium),
         const SizedBox(height: 4),
         Text('Diperbarui Desember 2026',
-            style: TextStyle(color: context.rs.muted, fontWeight: FontWeight.w600)),
+            style: TextStyle(
+                color: context.rs.muted, fontWeight: FontWeight.w600)),
         const SizedBox(height: 16),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -77,17 +78,22 @@ class InfoScreen extends ConsumerWidget {
           ]),
         ),
         const SizedBox(height: 20),
-        if (k == 'faq')
-          _FaqList(fm: fm)
-        else
-          for (final sec in _sectionsFor(k, fm, mail))
-            _FaqAccordionCard(
-              question: sec.$1,
-              answer: [
-                ...sec.$2,
-                for (final li in sec.$3) '• $li',
-              ].join('\n'),
-            ),
+        SelectionArea(
+          child: k == 'faq'
+              ? _FaqList(fm: fm)
+              : Column(
+                  children: [
+                    for (final sec in _sectionsFor(k, fm, mail))
+                      _FaqAccordionCard(
+                        question: sec.$1,
+                        answer: [
+                          ...sec.$2,
+                          for (final li in sec.$3) '• $li',
+                        ].join('\n'),
+                      ),
+                  ],
+                ),
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 12,
@@ -95,10 +101,11 @@ class InfoScreen extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text('Masih ada pertanyaan?',
-                style: TextStyle(color: context.rs.muted, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    color: context.rs.muted, fontWeight: FontWeight.w600)),
             OutlinedButton.icon(
-              onPressed: () => openWhatsApp(
-                  settings.wa, 'Halo Rupa Saku, saya mau tanya.'),
+              onPressed: () =>
+                  openWhatsApp(settings.wa, 'Halo Rupa Saku, saya mau tanya.'),
               icon: const WhatsAppIcon(size: 18),
               label: const Text('Chat WhatsApp'),
             ),
@@ -183,15 +190,25 @@ class _FaqAccordionCardState extends State<_FaqAccordionCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: dark ? const Color(0xFF1E1B3A) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6DFF5)),
+        border: Border.all(
+          color: dark ? const Color(0xFF342E5C) : const Color(0xFFE6DFF5),
+        ),
       ),
       child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+                surface: dark ? const Color(0xFF1E1B3A) : Colors.white,
+              ),
+        ),
         child: ExpansionTile(
           shape: const Border(),
           collapsedShape: const Border(),
@@ -200,18 +217,34 @@ class _FaqAccordionCardState extends State<_FaqAccordionCard> {
             _expanded ? Icons.remove : Icons.add,
             color: const Color(0xFF6B49B8),
           ),
-          title: Text(
-            widget.question,
-            style: const TextStyle(
+          title: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 300),
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2B2350),
+              color: dark ? Colors.white : const Color(0xFF2B2350),
             ),
+            child: Text(widget.question),
           ),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(widget.answer, style: const TextStyle(height: 1.5)),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              child: _expanded
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 300),
+                        style: TextStyle(
+                          height: 1.5,
+                          color: dark
+                              ? const Color(0xFFD5D0EA)
+                              : Theme.of(context).colorScheme.onSurface,
+                        ),
+                        child: Text(widget.answer),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ],
         ),

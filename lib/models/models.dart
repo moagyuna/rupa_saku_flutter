@@ -106,8 +106,16 @@ class ShippingZone {
   final Map<String, int> cityRates; // tarif khusus per kota
   final List<String> cities;
 
-  int costFor(String? city) =>
-      (city != null && cityRates.containsKey(city)) ? cityRates[city]! : cost;
+  int costFor(String? city) {
+    if (city == null) return cost;
+    final normalizedCity = city.trim().toLowerCase();
+    for (final entry in cityRates.entries) {
+      if (entry.key.trim().toLowerCase() == normalizedCity) {
+        return entry.value;
+      }
+    }
+    return cost;
+  }
 }
 
 class StoreSettings {
@@ -121,10 +129,37 @@ class StoreSettings {
     this.wa = '6287749441279',
     this.email = 'rupasakuclay@gmail.com',
     this.freeShipMin = 100000,
+    this.showAnnouncementBar = true,
   });
 
   final String shop, slogan, heroSub, announce, wa, email;
   final int freeShipMin; // 0 = nonaktif
+  final bool showAnnouncementBar;
+
+  Map<String, dynamic> toJson() => {
+        'shop': shop,
+        'slogan': slogan,
+        'heroSub': heroSub,
+        'announce': announce,
+        'wa': wa,
+        'email': email,
+        'freeShipMin': freeShipMin,
+        'showAnnouncementBar': showAnnouncementBar,
+      };
+
+  factory StoreSettings.fromJson(Map<String, dynamic> json) => StoreSettings(
+        shop: json['shop'] ?? 'Rupa Saku Clay',
+        slogan: json['slogan'] ?? 'made with love & a lil bit of chaos',
+        heroSub: json['heroSub'] ??
+            'Keychains, hippers & cute things, 100% homemade clay from scratch. '
+                'Bisa custom jadi karakter favoritmu!',
+        announce: json['announce'] ??
+            'Ready: Feed / SG  ·  Custom order via DM / WhatsApp',
+        wa: json['wa'] ?? '6287749441279',
+        email: json['email'] ?? 'rupasakuclay@gmail.com',
+        freeShipMin: (json['freeShipMin'] as num?)?.toInt() ?? 100000,
+        showAnnouncementBar: json['showAnnouncementBar'] ?? true,
+      );
 }
 
 class CartItem {

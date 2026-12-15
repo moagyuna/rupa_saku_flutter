@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../logic/pricing.dart';
 import '../models/models.dart';
-import '../screens/home_screen.dart' show howToOrderKey, openWhatsApp;
+import '../screens/home_screen.dart';
 import '../state/providers.dart';
 import '../theme.dart';
 import 'responsive.dart';
@@ -28,6 +28,225 @@ int _indexFor(String loc) {
   return 0;
 }
 
+class _CustomerNavPill extends StatelessWidget {
+  const _CustomerNavPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.width,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: width,
+        height: 44,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(99),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: selected ? context.rs.purpleSoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: context.rs.purpleInk.withValues(alpha: 0.12),
+                        blurRadius: 9,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: AnimatedScale(
+              scale: selected ? 1.025 : 1,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              child: Center(
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color:
+                        selected ? context.rs.purpleInk : context.cs.onSurface,
+                  ),
+                  child: Text(label, maxLines: 1),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class MobilePreviewToggle extends StatelessWidget {
+  const MobilePreviewToggle({
+    super.key,
+    required this.mobilePreview,
+    required this.onChanged,
+  });
+
+  final bool mobilePreview;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: context.cs.surface,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: context.rs.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _PreviewModeButton(
+              icon: Icons.desktop_windows_rounded,
+              selected: !mobilePreview,
+              tooltip: 'Tampilan desktop',
+              onTap: () => onChanged(false),
+            ),
+            _PreviewModeButton(
+              icon: Icons.phone_android_rounded,
+              selected: mobilePreview,
+              tooltip: 'Pratinjau mobile',
+              onTap: () => onChanged(true),
+            ),
+          ],
+        ),
+      );
+}
+
+class _PreviewModeButton extends StatelessWidget {
+  const _PreviewModeButton({
+    required this.icon,
+    required this.selected,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final bool selected;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(99),
+          child: Container(
+            width: 42,
+            height: 40,
+            decoration: BoxDecoration(
+              color: selected ? context.rs.purpleSoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Icon(
+              icon,
+              size: 19,
+              color: selected ? context.rs.purpleInk : context.rs.muted,
+            ),
+          ),
+        ),
+      );
+}
+
+class _CustomerBottomNavigationBar extends StatelessWidget {
+  const _CustomerBottomNavigationBar({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.cs.surface,
+            border: Border(top: BorderSide(color: context.rs.line)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              for (var i = 0; i < _tabs.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: selectedIndex == i,
+                    label: switch (i) {
+                      2 => 'Custom',
+                      3 => 'Lacak',
+                      4 => 'Keranjang',
+                      _ => _tabs[i].$2,
+                    },
+                    child: InkWell(
+                      onTap: () => onDestinationSelected(i),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: selectedIndex == i
+                              ? context.rs.purpleSoft
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _tabs[i].$3,
+                              size: 19,
+                              color: selectedIndex == i
+                                  ? context.rs.purpleInk
+                                  : context.rs.muted,
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              switch (i) {
+                                2 => 'Custom',
+                                3 => 'Lacak',
+                                4 => 'Keranjang',
+                                _ => _tabs[i].$2,
+                              },
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                height: 1.1,
+                                fontWeight: selectedIndex == i
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: selectedIndex == i
+                                    ? context.rs.purpleInk
+                                    : context.rs.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+}
+
 /// Kerangka halaman pelanggan: bar pengumuman + header + isi.
 /// HP: menu di bawah (NavigationBar). Desktop: menu di header.
 class AppShell extends ConsumerStatefulWidget {
@@ -40,11 +259,29 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   final _scrollCtrl = ScrollController();
+  int? _activeTab;
+  int _tabVisit = 0;
+  bool _mobilePreviewEnabled = false;
+  String? _lastLocation;
 
   @override
   void dispose() {
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _navigateCustomer(int index) {
+    if (index < 0 || index >= _tabs.length) return;
+    setState(() => _activeTab = index);
+    final currentUri = GoRouterState.of(context).uri;
+    if (_indexFor(currentUri.toString()) == index) {
+      final previousVisit =
+          int.tryParse(currentUri.queryParameters['tabVisit'] ?? '') ?? 0;
+      _tabVisit = math.max(_tabVisit, previousVisit) + 1;
+      context.go('${_tabs[index].$1}?tabVisit=$_tabVisit');
+    } else {
+      context.go(_tabs[index].$1);
+    }
   }
 
   void _scrollToTop() {
@@ -61,10 +298,17 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final count = ref.watch(cartCountProvider);
-    final loc = GoRouterState.of(context).uri.toString();
-    final pagePath = loc.split('?').first;
+    final routeUri = GoRouterState.of(context).uri;
+    final loc = routeUri.toString();
+    final tabVisit = routeUri.queryParameters['tabVisit'] ?? '';
     final idx = _indexFor(loc);
-    final wide = isWide(context);
+    if (_lastLocation != loc) {
+      _lastLocation = loc;
+      _activeTab = idx;
+    }
+    final wide = isWide(context) && !_mobilePreviewEnabled;
+    final previewPhone = isWide(context) && _mobilePreviewEnabled;
+    final selectedTab = _activeTab ?? idx;
 
     Widget cartIcon() => Badge(
           isLabelVisible: count > 0,
@@ -75,150 +319,215 @@ class _AppShellState extends ConsumerState<AppShell> {
     return _PawTrailLayer(
       enabled: ref.watch(pawTrailProvider),
       child: Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(140),
-        child: Column(children: [
-          const TopModeBar(),
-          // Bar pengumuman berjalan (marquee)
-          _AnnounceMarquee(
-            announce: settings.announce,
-            promos: ref.watch(promosProvider),
-          ),
-          Expanded(
-            child: Container(
-              color: context.cs.surface,
-              child: PageWrap(
-                child: Row(children: [
-                  InkWell(
-                    onTap: () => context.go('/'),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (ref.watch(displayImagesProvider)['logo'] != null)
-                          Image.memory(
-                            ref.watch(displayImagesProvider)['logo']!,
-                            width: 34,
-                            height: 34,
-                            fit: BoxFit.contain,
-                          )
-                        else
-                          Image.asset(
-                            displayImageAssets['logo']!,
-                            width: 34,
-                            height: 34,
-                            fit: BoxFit.contain,
-                          ),
-                        const SizedBox(width: 8),
-                        Text(settings.shop,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(color: context.rs.purpleInk)),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  if (wide)
-                    for (var i = 0; i < _tabs.length - 1; i++)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            backgroundColor: i == idx
-                                ? context.rs.purpleSoft
-                                : Colors.transparent,
-                            foregroundColor: i == idx
-                                ? context.rs.purpleInk
-                                : context.cs.onSurface,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                          ),
-                          onPressed: () => context.go(_tabs[i].$1),
-                          child: Text(_tabs[i].$2,
-                              style: TextStyle(
-                                  fontWeight: i == idx
-                                      ? FontWeight.w800
-                                      : FontWeight.w600)),
-                        ),
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              fit: StackFit.expand,
+              children: [
+                const TopModeBar(),
+                if (constraints.maxWidth >= 900)
+                  Positioned(
+                    right: math.min(400, constraints.maxWidth * 0.4),
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: MobilePreviewToggle(
+                        mobilePreview: _mobilePreviewEnabled,
+                        onChanged: (enabled) =>
+                            setState(() => _mobilePreviewEnabled = enabled),
                       ),
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.black12),
-                    ),
-                    child: IconButton(
-                      tooltip: 'Keranjang',
-                      icon: cartIcon(),
-                      onPressed: () => context.go('/keranjang'),
                     ),
                   ),
-                ]),
-              ),
-            ),
-          ),
-          Divider(height: 1, color: context.rs.line),
-        ]),
-      ),
-      body: SingleChildScrollView(
-        controller: _scrollCtrl,
-        child: Column(children: [
-          AnimatedSize(
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              layoutBuilder: (currentChild, previousChildren) => Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  for (final previousChild in previousChildren)
-                    Positioned.fill(child: previousChild),
-                  if (currentChild != null) currentChild,
-                ],
-              ),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.02),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(pagePath),
-                child: widget.child,
-              ),
-            ),
-          ),
-          _Footer(onNavigate: _scrollToTop),
-        ]),
-      ),
-      floatingActionButton: wide
-          ? null
-          : FloatingActionButton(
-              tooltip: 'Chat WhatsApp',
-              backgroundColor: context.rs.wa,
-              foregroundColor: const Color(0xFF08331B),
-              shape: const CircleBorder(),
-              onPressed: () => openWhatsApp(
-                  settings.wa, 'Halo Rupa Saku, saya mau tanya.'),
-              child: const WhatsAppIcon(size: 24),
-            ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: idx,
-              onDestinationSelected: (i) => context.go(_tabs[i].$1),
-              destinations: [
-                for (final t in _tabs)
-                  NavigationDestination(icon: Icon(t.$3), label: t.$2),
               ],
             ),
+          ),
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final frameWidth = previewPhone
+                ? math.min(390.0, constraints.maxWidth)
+                : constraints.maxWidth;
+            final media = MediaQuery.of(context);
+            final shell = Container(
+              width: frameWidth,
+              height: constraints.maxHeight,
+              clipBehavior: previewPhone ? Clip.antiAlias : Clip.none,
+              decoration: previewPhone
+                  ? BoxDecoration(
+                      color: context.cs.surface,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: context.rs.line, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          blurRadius: 28,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    )
+                  : null,
+              child: MediaQuery(
+                data: previewPhone
+                    ? media.copyWith(
+                        size: Size(frameWidth, media.size.height),
+                      )
+                    : media,
+                child: Stack(
+                  children: [
+                    Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          height: 30,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 180),
+                            child: settings.showAnnouncementBar
+                                ? _AnnounceMarquee(
+                                    key: const ValueKey('announcement-on'),
+                                    announce: settings.announce,
+                                    promos: ref.watch(promosProvider),
+                                  )
+                                : const SizedBox(
+                                    key: ValueKey('announcement-off'),
+                                    width: double.infinity,
+                                    height: 30,
+                                  ),
+                          ),
+                        ),
+                        Container(
+                          height: 64,
+                          color: context.cs.surface,
+                          child: PageWrap(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () => _navigateCustomer(0),
+                                    child: Row(
+                                      children: [
+                                        if (ref.watch(displayImagesProvider)[
+                                                'logo'] !=
+                                            null)
+                                          Image.memory(
+                                            ref.watch(
+                                                displayImagesProvider)['logo']!,
+                                            width: 34,
+                                            height: 34,
+                                            fit: BoxFit.contain,
+                                          )
+                                        else
+                                          Image.asset(
+                                            displayImageAssets['logo']!,
+                                            width: 34,
+                                            height: 34,
+                                            fit: BoxFit.contain,
+                                          ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            settings.shop,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge
+                                                ?.copyWith(
+                                                  color: context.rs.purpleInk,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (wide)
+                                  for (var i = 0; i < _tabs.length - 1; i++)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
+                                      child: _CustomerNavPill(
+                                        label: _tabs[i].$2,
+                                        selected: i == selectedTab,
+                                        onTap: () => _navigateCustomer(i),
+                                        width: switch (_tabs[i].$2) {
+                                          'Beranda' => 88,
+                                          'Katalog' => 84,
+                                          'Custom Order' => 120,
+                                          _ => 126,
+                                        },
+                                      ),
+                                    ),
+                                SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: IconButton(
+                                    tooltip: 'Keranjang',
+                                    icon: cartIcon(),
+                                    onPressed: () => _navigateCustomer(4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            controller: _scrollCtrl,
+                            child: Column(
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 150),
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeOut,
+                                  transitionBuilder: (child, animation) =>
+                                      FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(
+                                      '${routeUri.path}:$tabVisit',
+                                    ),
+                                    child: widget.child,
+                                  ),
+                                ),
+                                _Footer(onNavigate: _scrollToTop),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (!wide)
+                          _CustomerBottomNavigationBar(
+                            selectedIndex: selectedTab,
+                            onDestinationSelected: _navigateCustomer,
+                          ),
+                      ],
+                    ),
+                    if (!wide)
+                      Positioned(
+                        right: 16,
+                        bottom: 92,
+                        child: FloatingActionButton(
+                          tooltip: 'Chat WhatsApp',
+                          backgroundColor: context.rs.wa,
+                          foregroundColor: const Color(0xFF08331B),
+                          shape: const CircleBorder(),
+                          onPressed: () => openWhatsApp(
+                            settings.wa,
+                            'Halo Rupa Saku, saya mau tanya.',
+                          ),
+                          child: const WhatsAppIcon(size: 24),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+            return Center(child: shell);
+          },
+        ),
       ),
     );
   }
@@ -403,7 +712,11 @@ class _CatFacePainter extends CustomPainter {
 }
 
 class _AnnounceMarquee extends StatefulWidget {
-  const _AnnounceMarquee({required this.announce, required this.promos});
+  const _AnnounceMarquee({
+    super.key,
+    required this.announce,
+    required this.promos,
+  });
   final String announce;
   final List<Promo> promos;
 
@@ -450,7 +763,8 @@ class _AnnounceMarqueeState extends State<_AnnounceMarquee>
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final active = widget.promos
-        .where((p) => p.active && (p.expires == null || !p.expires!.isBefore(today)))
+        .where((p) =>
+            p.active && (p.expires == null || !p.expires!.isBefore(today)))
         .toList();
     final items = [
       widget.announce,
@@ -472,20 +786,22 @@ class _AnnounceMarqueeState extends State<_AnnounceMarquee>
           ),
         );
 
-    return Container(
-      width: double.infinity,
-      height: 30,
-      color: const Color(0xFF9F7BDD),
-      alignment: Alignment.centerLeft,
-      child: ClipRect(
-        child: OverflowBox(
-          maxWidth: double.infinity,
-          alignment: Alignment.centerLeft,
-          child: SlideTransition(
-            position: _slide,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [copy(), copy()],
+    return RepaintBoundary(
+      child: Container(
+        width: double.infinity,
+        height: 30,
+        color: const Color(0xFF9F7BDD),
+        alignment: Alignment.centerLeft,
+        child: ClipRect(
+          child: OverflowBox(
+            maxWidth: double.infinity,
+            alignment: Alignment.centerLeft,
+            child: SlideTransition(
+              position: _slide,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [copy(), copy()],
+              ),
             ),
           ),
         ),
@@ -502,6 +818,9 @@ class _Footer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final wide = isWide(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final footerHeading = dark ? Colors.white : const Color(0xFF2B2350);
+    final footerText = dark ? const Color(0xFFD5ECE7) : const Color(0xFF5A527A);
     const infoLinks = [
       ('howto', 'How to Order'),
       ('faq', 'FAQ'),
@@ -532,12 +851,16 @@ class _Footer extends ConsumerWidget {
                 fit: BoxFit.contain,
               ),
             const SizedBox(width: 10),
-            Text(
-              s.shop,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(color: const Color(0xFF2B2350)),
+            Expanded(
+              child: Text(
+                s.shop,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(color: footerHeading),
+              ),
             ),
           ],
         ),
@@ -545,16 +868,17 @@ class _Footer extends ConsumerWidget {
         Text(
             'Custom clay craft. Keychains, hippers & cute things. '
             '100% homemade from scratch, ${s.slogan}.',
-            style: const TextStyle(color: Color(0xFF5A527A))),
+            style: TextStyle(color: footerText)),
       ]),
     );
 
-    final infoCol = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final infoCol =
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Informasi',
           style: Theme.of(context)
               .textTheme
               .titleMedium
-              ?.copyWith(color: const Color(0xFF2B2350))),
+              ?.copyWith(color: footerHeading)),
       const SizedBox(height: 8),
       for (final (k, t) in infoLinks)
         _FooterLink(
@@ -581,20 +905,20 @@ class _Footer extends ConsumerWidget {
         ),
     ]);
 
-    final contactCol = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final contactCol =
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Kontak Kami',
           style: Theme.of(context)
               .textTheme
               .titleMedium
-              ?.copyWith(color: const Color(0xFF2B2350))),
+              ?.copyWith(color: footerHeading)),
       const SizedBox(height: 10),
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _SocialCircleBtn(
             tooltip: 'WhatsApp',
-            onTap: () =>
-                openWhatsApp(s.wa, 'Halo Rupa Saku, saya mau tanya.'),
+            onTap: () => openWhatsApp(s.wa, 'Halo Rupa Saku, saya mau tanya.'),
             child: const CustomPaint(
               size: Size(20, 20),
               painter: _WhatsAppPainter(),
@@ -624,12 +948,13 @@ class _Footer extends ConsumerWidget {
       ),
     ]);
 
-    final socialCol = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final socialCol =
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Ikuti Kami',
           style: Theme.of(context)
               .textTheme
               .titleMedium
-              ?.copyWith(color: const Color(0xFF2B2350))),
+              ?.copyWith(color: footerHeading)),
       const SizedBox(height: 10),
       Row(
         mainAxisSize: MainAxisSize.min,
@@ -659,22 +984,28 @@ class _Footer extends ConsumerWidget {
       ),
     ]);
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 40),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFE9FDF4), Color(0xFFEFE8FE)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+    return SelectionArea(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 40),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: dark
+                ? const [Color(0xFF1B3B36), Color(0xFF28204A)]
+                : const [Color(0xFFE9FDF4), Color(0xFFEFE8FE)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
-      ),
-      child: PageWrap(
-        vertical: 32,
-        child: Wrap(
-          spacing: 40,
-          runSpacing: 24,
-          children: [brandCol, infoCol, contactCol, socialCol],
+        child: PageWrap(
+          vertical: 32,
+          child: Wrap(
+            spacing: 40,
+            runSpacing: 24,
+            children: [brandCol, infoCol, contactCol, socialCol],
+          ),
         ),
       ),
     );
@@ -705,7 +1036,11 @@ class _FooterLinkState extends State<_FooterLink> {
           child: AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 150),
             style: TextStyle(
-              color: _hover ? const Color(0xFF6B49B8) : const Color(0xFF2B2350),
+              color: _hover
+                  ? const Color(0xFFB99AE8)
+                  : Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFD5ECE7)
+                      : const Color(0xFF2B2350),
               fontWeight: FontWeight.w700,
               fontSize: 14,
             ),

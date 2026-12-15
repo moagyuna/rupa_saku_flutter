@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../logic/pricing.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../widgets/clay_animations.dart';
 import '../widgets/responsive.dart';
+import 'cart_screen.dart' show showOrderInvoiceDialog;
 
 class TrackScreen extends ConsumerStatefulWidget {
   const TrackScreen({super.key, this.initialId});
@@ -109,7 +112,7 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        SelectableText(
                           order.id,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
@@ -202,8 +205,7 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
                                   Text(
                                     order.loc.isNotEmpty
                                         ? order.loc
-                                        : _defaultLoc(
-                                            order.status, order.dest),
+                                        : _defaultLoc(order.status, order.dest),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium
@@ -296,24 +298,104 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
                           ),
                       ],
                     ],
+                    if (order.trackingNumber?.trim().isNotEmpty == true) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: rs.purpleSoft,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Informasi pengiriman',
+                              style: TextStyle(
+                                color: rs.purpleInk,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text('Kurir: ${order.courier ?? 'Kurir'}'),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SelectableText(
+                                    'No. Resi: ${order.trackingNumber}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Salin nomor resi',
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                      ClipboardData(
+                                        text: order.trackingNumber!,
+                                      ),
+                                    );
+                                    if (context.mounted) {
+                                      showClayToast(
+                                        context,
+                                        'Nomor resi disalin',
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(Icons.copy_outlined),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                onPressed: () => showOrderInvoiceDialog(
+                                  context,
+                                  order,
+                                  storeWhatsApp: ref.read(settingsProvider).wa,
+                                  whatsappTarget: order.phone,
+                                  products: ref.read(productsProvider),
+                                  logoBytes:
+                                      ref.read(displayImagesProvider)['logo'],
+                                ),
+                                icon: const Icon(Icons.receipt_long_outlined),
+                                label: const Text('Detail / Struk'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
-                    Text(order.summary),
+                    SelectionArea(child: Text(order.summary)),
                     const SizedBox(height: 12),
                     Divider(color: rs.line),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Total',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        Text(
-                          order.kind == 'custom' && order.quote == null
-                              ? 'Menunggu harga dari admin'
-                              : rupiah(order.total),
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(color: rs.purpleInk),
+                        Expanded(
+                          child: Text(
+                            'Total',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            order.kind == 'custom' && order.quote == null
+                                ? 'Menunggu harga dari admin'
+                                : rupiah(order.total),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(color: rs.purpleInk),
+                          ),
                         ),
                       ],
                     ),
@@ -346,7 +428,8 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
   String _defaultLoc(String st, String dest) => switch (st) {
         'Baru' => 'Pesanan diterima Rupa Saku Clay',
         'Dikonfirmasi' => 'Pesanan dikonfirmasi admin, menunggu dikerjakan',
-        'Dikerjakan' => 'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan',
+        'Dikerjakan' =>
+          'Sedang dikerjakan oleh Rupa Saku Clay, Kalimantan Selatan',
         'Dikirim' => 'Paket diserahkan ke kurir di Kalimantan Selatan',
         'Selesai' =>
           'Paket sampai di tujuan${dest.isNotEmpty ? ': $dest' : ''}',
@@ -373,7 +456,8 @@ class _StatusChip extends StatelessWidget {
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
       child: Text(status,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+          style:
+              TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
     );
   }
 }

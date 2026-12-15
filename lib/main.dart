@@ -40,21 +40,35 @@ class _RupaSakuAppState extends ConsumerState<RupaSakuApp> {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: router,
+      scrollBehavior: const _ClayScrollBehavior(),
       builder: (context, child) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          child: _ready
-              ? (child ?? const SizedBox.shrink())
-              : Scaffold(
-                  key: const ValueKey('startup-loader'),
-                  backgroundColor: isDark
-                      ? const Color(0xFF15122A)
-                      : const Color(0xFFFBFAF6),
-                  body: const Center(child: CatPawLoader(size: 110)),
-                ),
+        return AnimatedTheme(
+          data: Theme.of(context),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: _ready
+                ? (child ?? const SizedBox.shrink())
+                : Scaffold(
+                    key: const ValueKey('startup-loader'),
+                    backgroundColor: isDark
+                        ? const Color(0xFF141129)
+                        : const Color(0xFFFBFAF6),
+                    body: const Center(child: CatPawLoader(size: 110)),
+                  ),
+          ),
         );
       },
     );
   }
+}
+
+class _ClayScrollBehavior extends MaterialScrollBehavior {
+  const _ClayScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 }
