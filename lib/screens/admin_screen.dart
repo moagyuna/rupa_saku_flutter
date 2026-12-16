@@ -1431,7 +1431,7 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                 ],
               );
             }
-            const columnFlex = [14, 14, 18, 24, 12, 14, 18];
+            const columnFlex = [14, 14, 18, 24, 12, 14, 18, 18];
             final isDark = Theme.of(context).brightness == Brightness.dark;
             final cellStyle = GoogleFonts.nunito(
               fontSize: 13.5,
@@ -1477,6 +1477,7 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                           'PROMO',
                           'TOTAL',
                           'STATUS',
+                          'AKSI',
                         ])
                           Text(
                             label,
@@ -1648,6 +1649,22 @@ class _OrdersTabState extends ConsumerState<_OrdersTab> {
                                   }
                                 },
                               ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => showOrderInvoiceDialog(
+                                context,
+                                o,
+                                storeWhatsApp: ref.read(settingsProvider).wa,
+                                whatsappTarget: o.phone,
+                                products: ref.read(productsProvider),
+                                logoBytes:
+                                    ref.read(displayImagesProvider)['logo'],
+                              ),
+                              icon: const Icon(
+                                Icons.receipt_long_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Detail / Struk'),
                             ),
                           ]),
                         ),
